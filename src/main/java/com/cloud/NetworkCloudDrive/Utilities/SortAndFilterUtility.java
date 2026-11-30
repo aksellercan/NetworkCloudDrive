@@ -6,10 +6,7 @@ import com.cloud.NetworkCloudDrive.Models.Enum.FilterListEnum;
 import com.cloud.NetworkCloudDrive.Models.Enum.SortListEnum;
 import org.springframework.stereotype.Component;
 
-import java.util.Comparator;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import java.util.function.Predicate;
 import java.util.stream.Stream;
 
@@ -19,7 +16,6 @@ public class SortAndFilterUtility {
     public SortAndFilterUtility() {
     }
 
-    //TODO allow combining filtering and sorting
     public Map<String, List<?>> sortFileList(SortListEnum sortListEnum, Stream<FileListItemDTO> fileList, Stream<FolderListItemDTO> folderList) {
         Comparator<FileListItemDTO> fileListItemDTOComparator = null;
         Comparator<FolderListItemDTO> folderListItemDTOComparator = null;
@@ -108,28 +104,20 @@ public class SortAndFilterUtility {
         );
     }
 
-    public Map<String, List<?>> returnFilteredMap(List<FileListItemDTO> fileList, List<FolderListItemDTO> folderList) {
-        return Map.of(
-                "files", fileList,
-                "folders", folderList
-        );
-    }
-
-    public Map<String, List<?>> combineBothOptions(Stream<FileListItemDTO> fileList, Stream<FolderListItemDTO> folderList, SortListEnum sort, FilterListEnum filter, String filterQuery) {
+    //TODO optimize this
+    public Map<String, List<?>> combineBothOptions(
+            Stream<FileListItemDTO> fileList,
+            Stream<FolderListItemDTO> folderList,
+            SortListEnum sort,
+            FilterListEnum filter,
+            String filterQuery) {
         //first filter
         Map<String, List<?>> fileListFiltered = filterFileList(filter, fileList, folderList, filterQuery);
-        return sortFileList(sort, (Stream<FileListItemDTO>) fileListFiltered.get("files"), (Stream<FolderListItemDTO>) fileListFiltered.get("folders"));
-    }
-
-
-    public void improvedFilter(FilterListEnum filter) {
-        switch(filter) {
-            case FILES_ONLY:
-
-        }
-    }
-
-    public void improvedSort() {
-
+        return sortFileList(
+                sort,
+                //bandaid fixes
+                //TODO
+                (Stream<FileListItemDTO>) Objects.requireNonNullElse(fileListFiltered.get("files"), new ArrayList<>()).stream(),
+                (Stream<FolderListItemDTO>) Objects.requireNonNullElse(fileListFiltered.get("folders"), new ArrayList<>()).stream());
     }
 }

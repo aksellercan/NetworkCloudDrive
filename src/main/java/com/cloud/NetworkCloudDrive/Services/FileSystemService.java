@@ -61,7 +61,7 @@ public class FileSystemService implements FileSystemRepository {
 
     @Override
     public Map<String, List<?>> listFiles(long folderId, SortListEnum sort, FilterListEnum filter, String filterQuery) throws IOException {
-        List<Path> fileList = fileUtility.getFileAndFolderPathsFromFolder(pathUtility.returnFullPath(folderId));
+        List<Path> fileList = fileUtility.getFileAndFolderPathsFromFolder(Path.of(pathUtility.getFolderPath(folderId)));
         List<List<?>> results = checkAndCollectFilesAndFolders(fileList);
         return listHandler(sort, filter, filterQuery, results);
     }
@@ -78,14 +78,14 @@ public class FileSystemService implements FileSystemRepository {
             logger.debug("file/folder in queue {}", file);
             String[] arrayString = encodingUtility.decodedBase32SplitArray(file.getFileName().toString());
             long actualFileId = Long.parseLong(arrayString[0]);
-            String actualFileName = arrayString[1];
+//            String actualFileName = arrayString[1];
             if (Files.isRegularFile(file)) {
                 FileMetadata foundFile = sqLiteDAO.queryFileMetadata(actualFileId, userSession.getId());
                 if (foundFile == null) {
                     continue;
                 }
                 FileListItemDTO fileListItemDTO = new FileListItemDTO(foundFile);
-                fileListItemDTO.setName(actualFileName);
+//                fileListItemDTO.setName(actualFileName);
                 fileList.add(fileListItemDTO);
                 continue;
             }
@@ -94,7 +94,7 @@ public class FileSystemService implements FileSystemRepository {
                 continue;
             }
             FolderListItemDTO folderListItemDTO = new FolderListItemDTO(foundFolderMetadata);
-            folderListItemDTO.setName(actualFileName);
+//            folderListItemDTO.setName(actualFileName);
             folderList.add(folderListItemDTO);
         }
         return List.of(fileList, folderList);
@@ -141,6 +141,15 @@ public class FileSystemService implements FileSystemRepository {
     }
 
     private Map<String, List<?>> listHandler(SortListEnum sort, FilterListEnum filter, String filterQuery, List<List<?>> results) {
+        if ((sort != null) && (filter != null)) {
+            return sortAndFilterUtility.combineBothOptions(
+                    (Stream<FileListItemDTO>) results.get(0).stream(),
+                    (Stream<FolderListItemDTO>) results.get(1).stream(),
+                    sort,
+                    filter,
+                    filterQuery
+            );
+        }
         if (sort != null) {
             return sortAndFilterUtility.sortFileList(
                     sort,

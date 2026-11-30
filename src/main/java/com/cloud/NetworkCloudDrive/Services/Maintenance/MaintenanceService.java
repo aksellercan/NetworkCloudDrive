@@ -200,7 +200,7 @@ public class MaintenanceService implements MaintenanceRepository {
     private boolean thumbnailCreationWrapper(FileMetadata fileMetadata, UserDTO userDTO) {
         try {
             return handleThumbnailCreation(
-                    Path.of(pathUtility.resolvePathFromIdString(userDTO, sqLiteDAO.getIdPath(fileMetadata.getFolderId(), userDTO.getUserId())), fileMetadata.getName()),
+                    Path.of(pathUtility.imperativePathResolver(userDTO, fileMetadata.getParentFolderId()), fileMetadata.getName()),
                     fileMetadata.getName(),
                     fileMetadata.getId(),
                     fileMetadata.getMimiType(), userDTO);

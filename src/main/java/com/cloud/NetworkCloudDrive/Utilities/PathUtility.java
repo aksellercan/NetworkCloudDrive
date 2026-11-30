@@ -222,17 +222,27 @@ public class PathUtility {
     }
 
     /**
+     * Wrapper that gets UserDTO using session instead of passing it as parameter
+     *
+     * @param folderId Id of Folder to resolve path of
+     * @return full path as String
+     */
+    public String imperativePathResolver(long folderId) {
+        return imperativePathResolver(userSession.returnUserDTO(), folderId);
+    }
+
+    /**
      * Imperative solution to build the path
      *
      * @param folderId Folder to start with
      * @return full path as String
      */
-    public String imperativePathResolver(long folderId) {
+    public String imperativePathResolver(UserDTO userDTO, long folderId) {
         LinkedList<String> path = new LinkedList<>();
         FolderMetadata currentFolder;
         long nextId = folderId;
         do {
-            currentFolder = sqLiteDAO.queryFolderMetadata(nextId, userSession.getId());
+            currentFolder = sqLiteDAO.queryFolderMetadata(nextId, userDTO.getUserId());
             nextId = currentFolder.getParentFolderId();
             String encodeFolderName = encodingUtility.unifiedEncodeBase64(currentFolder);
             path.add(encodeFolderName);
@@ -255,38 +265,6 @@ public class PathUtility {
 
     public Path returnFullPath(long folderId) {
         return Path.of(fileStorageProperties.getFullPath(imperativePathResolver(folderId)));
-    }
-
-    public String renovedPathConstructor(long folderId) {
-        List<String> folders = new ArrayList<>();
-        long parentId = folderId;
-        try {
-            while (parentId > 0) {
-                FolderMetadata currentFolderMetadata = sqLiteDAO.queryFolderMetadata(folderId, userSession.getId());
-                parentId = currentFolderMetadata.getParentFolderId();
-                String fullName = encodingUtility.unifiedEncodeBase64(currentFolderMetadata);
-                folders.add(fullName);
-                logger.info("renoved id {} parentid {} name {}", folderId, parentId, currentFolderMetadata.getName());
-            }
-            folders.add(userUtility.returnUserFolder().toString());
-            logger.info("left {}", folders.get(folders.size() - 1));
-        } catch (Exception e) {
-            logger.error(e.getMessage());
-        }
-        return patchFoldersTogether(folders);
-    }
-
-    public String patchFoldersTogether(List<String> folders) {
-        StringBuilder fullPath = new StringBuilder();
-        for (int i = folders.size() - 1; i >= 0; i--) {
-            if (i == 0) {
-                fullPath.append(returnCorrectSeparatorRegex()).append(folders.get(i));
-                logger.info("left {}", fullPath);
-                break;
-            }
-            fullPath.append(folders.get(i));
-        }
-        return fullPath.toString();
     }
 
     @Deprecated
