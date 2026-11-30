@@ -98,13 +98,15 @@ class InformationServiceTest {
         folder.setUserid(1L);
         when(sqLiteDAO.queryFolderMetadata(5L, 0L)).thenReturn(folder);
         when(userSession.getId()).thenReturn(0L);
-        when(pathUtility.resolvePathFromIdString("0/1/2")).thenReturn("user_folder/myfolder");
+        when(pathUtility.getFolderPath(5L)).thenReturn("user_folder/myfolder");
 
         FolderMetadata result = informationService.getFolderMetadata(5L);
 
         assertEquals(5L, result.getId());
         assertEquals("myfolder", result.getName());
+        assertNotNull(result.getLastUpdated());
         verify(sqLiteDAO).queryFolderMetadata(5L, 0L);
+        verify(pathUtility).getFolderPath(5L);
     }
 
     @Test
@@ -122,7 +124,7 @@ class InformationServiceTest {
         folder.setId(5L);
         when(sqLiteDAO.queryFolderMetadata(5L, 0L)).thenReturn(folder);
         when(userSession.getId()).thenReturn(0L);
-        when(pathUtility.resolvePathFromIdString("0/1/2")).thenReturn("user_folder/myfolder");
+        when(pathUtility.getFolderPath(5L)).thenReturn("user_folder/myfolder");
         when(fileUtility.returnFileIfItExists("user_folder/myfolder"))
                 .thenThrow(new FileNotFoundException("Folder does not exist"));
 

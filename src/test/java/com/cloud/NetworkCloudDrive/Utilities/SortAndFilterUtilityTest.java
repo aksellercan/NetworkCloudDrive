@@ -179,4 +179,81 @@ class SortAndFilterUtilityTest {
         Map<String, List<?>> result = utility.filterFileList(FilterListEnum.FILES_ONLY, List.<FileListItemDTO>of().stream(), List.<FolderListItemDTO>of().stream(), "");
         assertTrue(((List<?>) result.get("files")).isEmpty());
     }
+
+    @Test
+    void combineBothOptions_keywordFilterThenAlphabeticalSort() {
+        Map<String, List<?>> result = utility.combineBothOptions(
+                files.stream(), folders.stream(), SortListEnum.ALPHABETICAL, FilterListEnum.KEYWORD, "a");
+
+        List<FileListItemDTO> sortedFiles = (List<FileListItemDTO>) result.get("files");
+        List<FolderListItemDTO> sortedFolders = (List<FolderListItemDTO>) result.get("folders");
+
+        assertEquals(List.of("alpha.txt", "Beta.txt", "gamma.txt"),
+                sortedFiles.stream().map(FileListItemDTO::getName).toList());
+        assertEquals(List.of("archive"),
+                sortedFolders.stream().map(FolderListItemDTO::getName).toList());
+    }
+
+    @Test
+    void combineBothOptions_filesOnlyAndSizeSort_returnsOnlySortedFiles() {
+        Map<String, List<?>> result = utility.combineBothOptions(
+                files.stream(), folders.stream(), SortListEnum.SIZE, FilterListEnum.FILES_ONLY, "");
+
+        List<FileListItemDTO> sortedFiles = (List<FileListItemDTO>) result.get("files");
+        assertEquals(List.of(200L, 100L, 50L),
+                sortedFiles.stream().map(FileListItemDTO::getSize).toList());
+        assertTrue(((List<?>) result.get("folders")).isEmpty());
+    }
+
+    @Test
+    void combineBothOptions_foldersOnlyAndNewestSort_returnsOnlySortedFolders() {
+        Map<String, List<?>> result = utility.combineBothOptions(
+                files.stream(), folders.stream(), SortListEnum.NEWEST, FilterListEnum.FOLDERS_ONLY, "");
+
+        List<FolderListItemDTO> sortedFolders = (List<FolderListItemDTO>) result.get("folders");
+        assertEquals(List.of("archive", "Work"),
+                sortedFolders.stream().map(FolderListItemDTO::getName).toList());
+        assertTrue(((List<?>) result.get("files")).isEmpty());
+    }
+
+    @Test
+    void combineBothOptions_typeFilterThenSizeLowestSort() {
+        Map<String, List<?>> result = utility.combineBothOptions(
+                files.stream(), folders.stream(), SortListEnum.SIZE_LOWEST, FilterListEnum.TYPE, "image/png");
+
+        List<FileListItemDTO> sortedFiles = (List<FileListItemDTO>) result.get("files");
+        assertEquals(1, sortedFiles.size());
+        assertEquals("gamma.txt", sortedFiles.get(0).getName());
+        assertEquals(50L, sortedFiles.get(0).getSize());
+    }
+
+    @Test
+    void combineBothOptions_defaultSortKeepsFilteredOrder() {
+        Map<String, List<?>> result = utility.combineBothOptions(
+                files.stream(), folders.stream(), SortListEnum.DEFAULT, FilterListEnum.TYPE, "text/plain");
+
+        List<FileListItemDTO> filteredFiles = (List<FileListItemDTO>) result.get("files");
+        assertEquals(List.of("alpha.txt", "Beta.txt"),
+                filteredFiles.stream().map(FileListItemDTO::getName).toList());
+    }
+
+    @Test
+    void combineBothOptions_foldersFirstWithFilter_returnsFoldersBeforeFiles() {
+        Map<String, List<?>> result = utility.combineBothOptions(
+                files.stream(), folders.stream(), SortListEnum.FOLDERS_FIRST, FilterListEnum.KEYWORD, "a");
+
+        assertEquals(List.of("folders", "files"), List.copyOf(result.keySet()));
+        assertEquals(1, ((List<?>) result.get("folders")).size());
+        assertEquals(3, ((List<?>) result.get("files")).size());
+    }
+
+    @Test
+    void combineBothOptions_withEmptyStreams_doesNotThrow() {
+        Map<String, List<?>> result = utility.combineBothOptions(
+                List.<FileListItemDTO>of().stream(), List.<FolderListItemDTO>of().stream(),
+                SortListEnum.ALPHABETICAL, FilterListEnum.FILES_ONLY, "");
+
+        assertTrue(((List<?>) result.get("files")).isEmpty());
+        assertTrue(((List<?>) result.get("folders")).isEmpty());
+    }
 }

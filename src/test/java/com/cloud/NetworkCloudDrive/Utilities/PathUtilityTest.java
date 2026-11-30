@@ -1,5 +1,7 @@
 package com.cloud.NetworkCloudDrive.Utilities;
 
+import com.cloud.NetworkCloudDrive.Models.DTO.UserDTO;
+import com.cloud.NetworkCloudDrive.Models.FolderMetadata;
 import com.cloud.NetworkCloudDrive.Persistence.SQLiteDAO;
 import com.cloud.NetworkCloudDrive.Properties.FileStorageProperties;
 import com.cloud.NetworkCloudDrive.Security.EncodingUtility;
@@ -162,28 +164,33 @@ class PathUtilityTest {
         when(userSession.getName()).thenReturn("testuser");
         when(userSession.getMail()).thenReturn("test@example.com");
         when(encodingUtility.encodeBase32UserFolderName(1L, "testuser", "test@example.com")).thenReturn("user_encoded");
+        when(fileStorageProperties.getFullPath("user_encoded")).thenReturn("/root/user_encoded");
 
         String result = pathUtility.getFolderPath(0L);
 
-        assertEquals("user_encoded", result);
+        assertEquals("/root/user_encoded", result);
     }
 
     @Test
     void returnParentFolderPathFromFolderID_ReturnsParentPath() throws Exception {
-        com.cloud.NetworkCloudDrive.Models.FolderMetadata folder =
-                new com.cloud.NetworkCloudDrive.Models.FolderMetadata("folder", "0/5/3");
+        UserDTO userDTO = new UserDTO(1L, "testuser", "test@example.com");
+        FolderMetadata folder = new FolderMetadata("folder", "0/5/3");
         folder.setId(3L);
         folder.setParentFolderId(0L);
         when(sqLiteDAO.queryFolderMetadata(3L, 1L)).thenReturn(folder);
         when(userSession.getId()).thenReturn(1L);
+        when(userSession.getName()).thenReturn("testuser");
+        when(userSession.getMail()).thenReturn("test@example.com");
+        when(userSession.returnUserDTO()).thenReturn(userDTO);
 
-        com.cloud.NetworkCloudDrive.Models.FolderMetadata parentFolder =
-                new com.cloud.NetworkCloudDrive.Models.FolderMetadata("parent", "0/5");
+        FolderMetadata parentFolder = new FolderMetadata("parent", "0/5");
         parentFolder.setId(5L);
         parentFolder.setParentFolderId(0L);
         when(sqLiteDAO.queryFolderMetadata(5L, 1L)).thenReturn(parentFolder);
         when(encodingUtility.unifiedEncodeBase64(parentFolder)).thenReturn("parent");
-        when(userUtility.returnUserFolder()).thenReturn(new File("user_enc"));
+        when(encodingUtility.encodeBase32UserFolderName(1L, "testuser", "test@example.com")).thenReturn("user_enc");
+        when(fileStorageProperties.getFullPath("user_enc" + File.separator + "parent"))
+                .thenReturn("user_enc" + File.separator + "parent");
 
         String result = pathUtility.returnParentFolderPathFromFolderID(3L);
 
@@ -230,15 +237,20 @@ class PathUtilityTest {
 
     @Test
     void getFolderPath_whenFolderIdGreaterThanZero_ReturnsResolvedPath() throws Exception {
+        UserDTO userDTO = new UserDTO(2L, "bob", "bob@example.com");
+        when(userSession.returnUserDTO()).thenReturn(userDTO);
         when(userSession.getId()).thenReturn(2L);
+        when(userSession.getName()).thenReturn("bob");
+        when(userSession.getMail()).thenReturn("bob@example.com");
 
-        com.cloud.NetworkCloudDrive.Models.FolderMetadata folder =
-                new com.cloud.NetworkCloudDrive.Models.FolderMetadata("work", "0/7");
+        FolderMetadata folder = new FolderMetadata("work", "0/7");
         folder.setId(7L);
         folder.setParentFolderId(0L);
         when(sqLiteDAO.queryFolderMetadata(7L, 2L)).thenReturn(folder);
         when(encodingUtility.unifiedEncodeBase64(folder)).thenReturn("encoded_7");
-        when(userUtility.returnUserFolder()).thenReturn(new File("bob_enc"));
+        when(encodingUtility.encodeBase32UserFolderName(2L, "bob", "bob@example.com")).thenReturn("bob_enc");
+        when(fileStorageProperties.getFullPath("bob_enc" + File.separator + "encoded_7"))
+                .thenReturn("bob_enc" + File.separator + "encoded_7");
 
         String result = pathUtility.getFolderPath(7L);
 
@@ -251,10 +263,117 @@ class PathUtilityTest {
         when(userSession.getName()).thenReturn("testuser");
         when(userSession.getMail()).thenReturn("test@example.com");
         when(encodingUtility.encodeBase32UserFolderName(1L, "testuser", "test@example.com")).thenReturn("user_encoded");
+        when(fileStorageProperties.getFullPath("user_encoded")).thenReturn("user_encoded");
 
         String result = pathUtility.getFolderPath(0L);
 
         assertEquals("user_encoded", result);
         verifyNoInteractions(sqLiteDAO);
+    }
+
+    @Test
+    void imperativePathResolver_withUserDTOAndRootLevelFolder_ReturnsEncodedPath() {
+        UserDTO userDTO = new UserDTO(1L, "testuser", "test@example.com");
+        FolderMetadata folder = new FolderMetadata("work", "0/7");
+        folder.setId(7L);
+        folder.setParentFolderId(0L);
+        when(sqLiteDAO.queryFolderMetadata(7L, 1L)).thenReturn(folder);
+        when(encodingUtility.unifiedEncodeBase64(folder)).thenReturn("encoded_7");
+        when(userSession.getId()).thenReturn(1L);
+        when(userSession.getName()).thenReturn("testuser");
+        when(userSession.getMail()).thenReturn("test@example.com");
+        when(encodingUtility.encodeBase32UserFolderName(1L, "testuser", "test@example.com")).thenReturn("user_enc");
+
+        String result = pathUtility.imperativePathResolver(userDTO, 7L);
+
+        assertEquals("user_enc" + File.separator + "encoded_7", result);
+    }
+
+    @Test
+    void imperativePathResolver_withNestedFolders_BuildsPathRootToLeaf() {
+        UserDTO userDTO = new UserDTO(1L, "testuser", "test@example.com");
+        FolderMetadata parent = new FolderMetadata("parent", "0/5");
+        parent.setId(5L);
+        parent.setParentFolderId(0L);
+        FolderMetadata leaf = new FolderMetadata("leaf", "0/5/3");
+        leaf.setId(3L);
+        leaf.setParentFolderId(5L);
+
+        when(sqLiteDAO.queryFolderMetadata(3L, 1L)).thenReturn(leaf);
+        when(sqLiteDAO.queryFolderMetadata(5L, 1L)).thenReturn(parent);
+        when(encodingUtility.unifiedEncodeBase64(leaf)).thenReturn("leaf_enc");
+        when(encodingUtility.unifiedEncodeBase64(parent)).thenReturn("parent_enc");
+        when(userSession.getId()).thenReturn(1L);
+        when(userSession.getName()).thenReturn("testuser");
+        when(userSession.getMail()).thenReturn("test@example.com");
+        when(encodingUtility.encodeBase32UserFolderName(1L, "testuser", "test@example.com")).thenReturn("user_enc");
+
+        String result = pathUtility.imperativePathResolver(userDTO, 3L);
+
+        assertEquals("user_enc" + File.separator + "parent_enc" + File.separator + "leaf_enc", result);
+    }
+
+    @Test
+    void imperativePathResolver_wrapperUsesSessionUserDTO() {
+        UserDTO userDTO = new UserDTO(9L, "alice", "alice@example.com");
+        when(userSession.returnUserDTO()).thenReturn(userDTO);
+        when(userSession.getId()).thenReturn(9L);
+        when(userSession.getName()).thenReturn("alice");
+        when(userSession.getMail()).thenReturn("alice@example.com");
+
+        FolderMetadata folder = new FolderMetadata("work", "0/7");
+        folder.setId(7L);
+        folder.setParentFolderId(0L);
+        when(sqLiteDAO.queryFolderMetadata(7L, 9L)).thenReturn(folder);
+        when(encodingUtility.unifiedEncodeBase64(folder)).thenReturn("encoded_7");
+        when(encodingUtility.encodeBase32UserFolderName(9L, "alice", "alice@example.com")).thenReturn("alice_enc");
+
+        String result = pathUtility.imperativePathResolver(7L);
+
+        assertEquals("alice_enc" + File.separator + "encoded_7", result);
+    }
+
+    @Test
+    void getFolderPath_appliesFullPathPrefixFromProperties() throws Exception {
+        UserDTO userDTO = new UserDTO(2L, "bob", "bob@example.com");
+        when(userSession.returnUserDTO()).thenReturn(userDTO);
+        when(userSession.getId()).thenReturn(2L);
+        when(userSession.getName()).thenReturn("bob");
+        when(userSession.getMail()).thenReturn("bob@example.com");
+
+        FolderMetadata folder = new FolderMetadata("work", "0/7");
+        folder.setId(7L);
+        folder.setParentFolderId(0L);
+        when(sqLiteDAO.queryFolderMetadata(7L, 2L)).thenReturn(folder);
+        when(encodingUtility.unifiedEncodeBase64(folder)).thenReturn("encoded_7");
+        when(encodingUtility.encodeBase32UserFolderName(2L, "bob", "bob@example.com")).thenReturn("bob_enc");
+        when(fileStorageProperties.getFullPath("bob_enc" + File.separator + "encoded_7"))
+                .thenReturn("/root" + File.separator + "bob_enc" + File.separator + "encoded_7");
+
+        String result = pathUtility.getFolderPath(7L);
+
+        assertEquals("/root" + File.separator + "bob_enc" + File.separator + "encoded_7", result);
+    }
+
+    @Test
+    void returnFullPath_returnsFullPathFromProperties() {
+        UserDTO userDTO = new UserDTO(1L, "testuser", "test@example.com");
+        when(userSession.returnUserDTO()).thenReturn(userDTO);
+        when(userSession.getId()).thenReturn(1L);
+        when(userSession.getName()).thenReturn("testuser");
+        when(userSession.getMail()).thenReturn("test@example.com");
+
+        FolderMetadata folder = new FolderMetadata("work", "0/7");
+        folder.setId(7L);
+        folder.setParentFolderId(0L);
+        when(sqLiteDAO.queryFolderMetadata(7L, 1L)).thenReturn(folder);
+        when(encodingUtility.unifiedEncodeBase64(folder)).thenReturn("encoded_7");
+        when(encodingUtility.encodeBase32UserFolderName(1L, "testuser", "test@example.com")).thenReturn("user_enc");
+        when(fileStorageProperties.getFullPath("user_enc" + File.separator + "encoded_7"))
+                .thenReturn("/root" + File.separator + "user_enc" + File.separator + "encoded_7");
+
+        Path result = pathUtility.returnFullPath(7L);
+
+        assertEquals(Path.of("/root" + File.separator + "user_enc" + File.separator + "encoded_7"), result);
     }
 }

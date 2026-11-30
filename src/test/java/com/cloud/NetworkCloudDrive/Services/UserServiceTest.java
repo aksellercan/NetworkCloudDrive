@@ -137,6 +137,23 @@ class UserServiceTest {
         verify(passwordEncoder).encode("newPassword123");
         verify(sqLiteDAO).saveUser(user);
         assertEquals("new_hash", user.getPassword());
+        assertEquals(1L, user.getPasswordUpdateCount());
+        assertNotNull(user.getPasswordUpdatedAt());
+    }
+
+    @Test
+    void updatePassword_calledTwice_incrementsPasswordUpdateCount() {
+        UserEntity user = createUser(1L, "testuser", "test@example.com", "old_hash", UserRole.GUEST);
+        when(passwordEncoder.encode("firstPassword")).thenReturn("first_hash");
+        when(passwordEncoder.encode("secondPassword")).thenReturn("second_hash");
+
+        userService.updatePassword(user, "firstPassword");
+        userService.updatePassword(user, "secondPassword");
+
+        assertEquals("second_hash", user.getPassword());
+        assertEquals(2L, user.getPasswordUpdateCount());
+        assertNotNull(user.getPasswordUpdatedAt());
+        verify(sqLiteDAO, times(2)).saveUser(user);
     }
 
     @Test

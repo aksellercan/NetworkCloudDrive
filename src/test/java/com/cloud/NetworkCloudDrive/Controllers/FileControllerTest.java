@@ -204,7 +204,7 @@ class FileControllerTest {
         created.setId(7L);
         created.setParentFolderId(0L);
         when(fileRepository.createFolder("docs", 0L)).thenReturn(created);
-        when(pathUtility.renovedPathConstructor(7L)).thenReturn("user_root/docs");
+        when(pathUtility.imperativePathResolver(7L)).thenReturn("user_root/docs");
 
         ResponseEntity<?> result = controller.createFolder(dto);
 
@@ -215,7 +215,7 @@ class FileControllerTest {
         assertEquals("docs", body.getName());
         assertEquals("user_root/docs", body.getPath());
         verify(fileRepository).createFolder("docs", 0L);
-        verify(pathUtility).renovedPathConstructor(7L);
+        verify(pathUtility).imperativePathResolver(7L);
     }
 
     @Test

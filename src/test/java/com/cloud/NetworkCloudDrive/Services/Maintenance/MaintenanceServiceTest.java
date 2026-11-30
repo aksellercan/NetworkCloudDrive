@@ -261,13 +261,13 @@ class MaintenanceServiceTest {
     void recursiveThumbnailScanInvoker_CreatesThumbnailsForMatchingFolders() throws Exception {
         FileMetadata file = new FileMetadata("ENCODED_A.jpg", 1L, 1L, "image/jpeg", 10L);
         file.setId(FILE_ID);
+        file.setParentFolderId(1L);
         when(sqLiteDAO.getIdPath(0L, 1L)).thenReturn("0/0");
         // Mutable list: invoker appends the root folder id when folderId <= 0
         when(sqLiteDAO.findAllStartsWithIdPathReturnsLongList("0/0", 1L))
                 .thenReturn(new ArrayList<>(List.of(1L)));
         when(sqLiteDAO.findAllFilesWithoutThumbnailsInFolder(1L, 1L)).thenReturn(List.of(file));
-        when(sqLiteDAO.getIdPath(1L, 1L)).thenReturn("0/1");
-        when(pathUtility.resolvePathFromIdString(userDTO, "0/1")).thenReturn("/resolved");
+        when(pathUtility.imperativePathResolver(userDTO, 1L)).thenReturn("/resolved");
         when(thumbnailProperties.isAllowedImageFormat("image/jpeg")).thenReturn(true);
         when(thumbnailRepository.createAndSaveThumbnail(
                 eq(Path.of("/resolved", "ENCODED_A.jpg")), eq("ENCODED_A.jpg"), eq(FILE_ID), eq(userDTO)))
@@ -287,12 +287,12 @@ class MaintenanceServiceTest {
     void recursiveThumbnailScanInvoker_WhenFormatNotAllowed_CountsAsFailure() throws Exception {
         FileMetadata file = new FileMetadata("ENCODED_A.jpg", 1L, 1L, "application/pdf", 10L);
         file.setId(FILE_ID);
+        file.setParentFolderId(1L);
         when(sqLiteDAO.getIdPath(0L, 1L)).thenReturn("0/0");
         when(sqLiteDAO.findAllStartsWithIdPathReturnsLongList("0/0", 1L))
                 .thenReturn(new ArrayList<>(List.of(1L)));
         when(sqLiteDAO.findAllFilesWithoutThumbnailsInFolder(1L, 1L)).thenReturn(List.of(file));
-        when(sqLiteDAO.getIdPath(1L, 1L)).thenReturn("0/1");
-        when(pathUtility.resolvePathFromIdString(userDTO, "0/1")).thenReturn("/resolved");
+        when(pathUtility.imperativePathResolver(userDTO, 1L)).thenReturn("/resolved");
         when(thumbnailProperties.isAllowedImageFormat("application/pdf")).thenReturn(false);
 
         ThumbnailScanResults results = maintenanceService.recursiveThumbnailScanInvoker(userDTO, 0L);
@@ -309,10 +309,10 @@ class MaintenanceServiceTest {
     void scanAndCreateThumbnails_SavesAllProcessedFiles() throws Exception {
         FileMetadata file = new FileMetadata("ENCODED_A.jpg", 1L, 1L, "image/jpeg", 10L);
         file.setId(FILE_ID);
+        file.setParentFolderId(1L);
         when(sqLiteDAO.findAllFilesWithoutThumbnailsInFolder(5L, 1L))
                 .thenReturn(new ArrayList<>(List.of(file)));
-        when(sqLiteDAO.getIdPath(1L, 1L)).thenReturn("0/1");
-        when(pathUtility.resolvePathFromIdString(userDTO, "0/1")).thenReturn("/resolved");
+        when(pathUtility.imperativePathResolver(userDTO, 1L)).thenReturn("/resolved");
         when(thumbnailProperties.isAllowedImageFormat("image/jpeg")).thenReturn(true);
         when(thumbnailRepository.createAndSaveThumbnail(
                 eq(Path.of("/resolved", "ENCODED_A.jpg")), eq("ENCODED_A.jpg"), eq(FILE_ID), eq(userDTO)))
@@ -326,6 +326,22 @@ class MaintenanceServiceTest {
         List<FileMetadata> saved = savedCaptor.getValue();
         assertEquals(1, saved.size());
         assertTrue(saved.get(0).isHasThumbnail());
+    }
+
+    @Test
+    void scanAndCreateThumbnails_WhenPathResolutionFails_SavesFileAsUnprocessed() throws Exception {
+        FileMetadata file = new FileMetadata("ENCODED_A.jpg", 1L, 1L, "image/jpeg", 10L);
+        file.setId(FILE_ID);
+        file.setParentFolderId(1L);
+        when(sqLiteDAO.findAllFilesWithoutThumbnailsInFolder(5L, 1L))
+                .thenReturn(new ArrayList<>(List.of(file)));
+        when(pathUtility.imperativePathResolver(userDTO, 1L)).thenThrow(new RuntimeException("db down"));
+
+        maintenanceService.scanAndCreateThumbnails(5L, userDTO);
+
+        assertFalse(file.isHasThumbnail());
+        verify(thumbnailRepository, never()).createAndSaveThumbnail(any(), anyString(), anyLong(), any());
+        verify(sqLiteDAO).saveAllFiles(anyList());
     }
 
     @Test

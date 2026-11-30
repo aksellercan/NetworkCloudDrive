@@ -660,4 +660,114 @@ class FileSystemServiceTest {
         assertTrue(Files.exists(folderDir));
         verify(sqLiteDAO, never()).deleteFolder(any(FolderMetadata.class));
     }
+
+    @Test
+    void listFiles_usesFolderPathFromPathUtilityAndMetadataNames() throws Exception {
+        Path folder = Files.createDirectories(tempDir.resolve("user_folder"));
+        Path encodedFile = Files.createFile(folder.resolve("encoded_file1"));
+        Path encodedFolder = Files.createDirectory(folder.resolve("encoded_folder1"));
+
+        when(pathUtility.getFolderPath(1L)).thenReturn(folder.toString());
+        when(fileUtility.getFileAndFolderPathsFromFolder(folder)).thenReturn(List.of(encodedFile, encodedFolder));
+        when(fileUtility.isIgnoredFile(anyString())).thenReturn(false);
+        when(encodingUtility.decodedBase32SplitArray("encoded_file1"))
+                .thenReturn(new String[]{"1", "file.txt", "1"});
+        when(encodingUtility.decodedBase32SplitArray("encoded_folder1"))
+                .thenReturn(new String[]{"2", "folder", "1"});
+        when(userSession.getId()).thenReturn(1L);
+
+        FileMetadata fileMetadata = new FileMetadata("from_db.txt", 1L, 1L, "text/plain", 10L);
+        fileMetadata.setId(1L);
+        FolderMetadata folderMetadata = new FolderMetadata("from_db_folder", "0/2");
+        folderMetadata.setId(2L);
+        when(sqLiteDAO.queryFileMetadata(1L, 1L)).thenReturn(fileMetadata);
+        when(sqLiteDAO.queryFolderMetadata(2L, 1L)).thenReturn(folderMetadata);
+
+        Map<String, List<?>> result = fileSystemService.listFiles(1L, null, null, null);
+
+        List<FileListItemDTO> files = (List<FileListItemDTO>) result.get("files");
+        List<FolderListItemDTO> folders = (List<FolderListItemDTO>) result.get("folders");
+        assertEquals(List.of("from_db.txt"), files.stream().map(FileListItemDTO::getName).toList());
+        assertEquals(List.of("from_db_folder"), folders.stream().map(FolderListItemDTO::getName).toList());
+        verify(fileUtility).getFileAndFolderPathsFromFolder(folder);
+    }
+
+    @Test
+    void listFiles_withSortAndFilter_delegatesToCombineBothOptions() throws Exception {
+        Path folder = tempDir.resolve("empty");
+        when(pathUtility.getFolderPath(1L)).thenReturn(folder.toString());
+        when(fileUtility.getFileAndFolderPathsFromFolder(folder)).thenReturn(List.of());
+        Map<String, List<?>> expected = Map.of("files", List.of(), "folders", List.of());
+        when(sortAndFilterUtility.combineBothOptions(
+                any(), any(), eq(SortListEnum.ALPHABETICAL), eq(FilterListEnum.KEYWORD), eq("query")))
+                .thenReturn((Map) expected);
+
+        Map<String, List<?>> result = fileSystemService.listFiles(
+                1L, SortListEnum.ALPHABETICAL, FilterListEnum.KEYWORD, "query");
+
+        assertSame(expected, result);
+        verify(sortAndFilterUtility).combineBothOptions(
+                any(), any(), eq(SortListEnum.ALPHABETICAL), eq(FilterListEnum.KEYWORD), eq("query"));
+    }
+
+    @Test
+    void listFiles_withSortOnly_delegatesToSortFileList() throws Exception {
+        Path folder = tempDir.resolve("empty");
+        when(pathUtility.getFolderPath(1L)).thenReturn(folder.toString());
+        when(fileUtility.getFileAndFolderPathsFromFolder(folder)).thenReturn(List.of());
+        Map<String, List<?>> expected = Map.of("files", List.of(), "folders", List.of());
+        when(sortAndFilterUtility.sortFileList(eq(SortListEnum.ALPHABETICAL), any(), any()))
+                .thenReturn((Map) expected);
+
+        Map<String, List<?>> result = fileSystemService.listFiles(
+                1L, SortListEnum.ALPHABETICAL, null, null);
+
+        assertSame(expected, result);
+        verify(sortAndFilterUtility).sortFileList(eq(SortListEnum.ALPHABETICAL), any(), any());
+    }
+
+    @Test
+    void listFiles_withFilterOnly_delegatesToFilterFileList() throws Exception {
+        Path folder = tempDir.resolve("empty");
+        when(pathUtility.getFolderPath(1L)).thenReturn(folder.toString());
+        when(fileUtility.getFileAndFolderPathsFromFolder(folder)).thenReturn(List.of());
+        Map<String, List<?>> expected = Map.of("files", List.of(), "folders", List.of());
+        when(sortAndFilterUtility.filterFileList(
+                eq(FilterListEnum.KEYWORD), any(), any(), eq("query")))
+                .thenReturn((Map) expected);
+
+        Map<String, List<?>> result = fileSystemService.listFiles(
+                1L, null, FilterListEnum.KEYWORD, "query");
+
+        assertSame(expected, result);
+        verify(sortAndFilterUtility).filterFileList(
+                eq(FilterListEnum.KEYWORD), any(), any(), eq("query"));
+    }
+
+    @Test
+    void collectAllMarked_withSortAndFilter_delegatesToCombineBothOptions() {
+        FileMetadata markedFileMetadata = new FileMetadata("enc_file", 1L, 1L, "text/plain", 100L);
+        markedFileMetadata.setId(1L);
+        markedFileMetadata.setMarked(true);
+        FileListItemDTO markedFile = new FileListItemDTO(markedFileMetadata);
+        FolderMetadata markedFolderMetadata = new FolderMetadata("enc_folder", "0/5");
+        markedFolderMetadata.setId(5L);
+        markedFolderMetadata.setMarked(true);
+        FolderListItemDTO markedFolder = new FolderListItemDTO(markedFolderMetadata);
+
+        when(userSession.getId()).thenReturn(1L);
+        when(sqLiteDAO.listAllMarkedFiles(1L, true)).thenReturn(List.of(markedFile));
+        when(sqLiteDAO.listAllMarkedFolders(1L, true)).thenReturn(List.of(markedFolder));
+        Map<String, List<?>> expected = Map.of("files", List.of(markedFile), "folders", List.of(markedFolder));
+        when(sortAndFilterUtility.combineBothOptions(
+                any(), any(), eq(SortListEnum.ALPHABETICAL), eq(FilterListEnum.KEYWORD), eq("query")))
+                .thenReturn((Map) expected);
+
+        Map<String, List<?>> result = fileSystemService.collectAllMarked(
+                SortListEnum.ALPHABETICAL, FilterListEnum.KEYWORD, "query");
+
+        assertSame(expected, result);
+        verify(sortAndFilterUtility).combineBothOptions(
+                any(), any(), eq(SortListEnum.ALPHABETICAL), eq(FilterListEnum.KEYWORD), eq("query"));
+    }
 }
