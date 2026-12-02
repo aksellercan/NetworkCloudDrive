@@ -2,6 +2,7 @@ package com.cloud.NetworkCloudDrive.Services;
 
 import com.cloud.NetworkCloudDrive.Models.DTO.JobDTO;
 import com.cloud.NetworkCloudDrive.Models.DTO.UploadFileMetadataDTO;
+import com.cloud.NetworkCloudDrive.Models.Enum.System.EncodeFormatTypes;
 import com.cloud.NetworkCloudDrive.Models.FileMetadata;
 import com.cloud.NetworkCloudDrive.Models.FolderMetadata;
 import com.cloud.NetworkCloudDrive.Models.Jobs.ThumbnailJob;
@@ -83,7 +84,7 @@ public class FileService implements FileRepository {
             sqLiteDAO.persistObjects(metadata);
             // Encode in BASE32
             String key = encodingUtility.generateKey();
-            String encodedFileName = encodingUtility.unifiedEncodeBase64(metadata.getId(), key, userSession.getId());
+            String encodedFileName = encodingUtility.unifiedEncodeBase64(metadata.getId(), key, userSession.getId(), EncodeFormatTypes.FILE);
             Path storagePath = storeFile(file.getInputStream(), encodedFileName, folderPath).get();
             logger.debug("storage path {}", storagePath);
             savedFileCount++;
@@ -250,7 +251,7 @@ public class FileService implements FileRepository {
         FolderMetadata createdFolder = new FolderMetadata();
         sqLiteDAO.persistObjects(createdFolder);
         String key = encodingUtility.generateKey();
-        String encodedFolderName = encodingUtility.unifiedEncodeBase64(createdFolder.getId(), key, userSession.getId());
+        String encodedFolderName = encodingUtility.unifiedEncodeBase64(createdFolder.getId(), key, userSession.getId(), EncodeFormatTypes.FOLDER);
         //will be primary way to path
         createdFolder.setParentFolderId(folderId);
         createdFolder.setUserid(userSession.getId());

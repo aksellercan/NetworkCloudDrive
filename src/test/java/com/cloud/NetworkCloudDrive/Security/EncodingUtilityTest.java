@@ -7,7 +7,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.core.env.Environment;
 import org.springframework.mock.env.MockEnvironment;
 
 import java.security.NoSuchAlgorithmException;
@@ -212,7 +211,7 @@ class EncodingUtilityTest {
         String[] parts = custom.decodedBase32SplitArray(encoded);
 
         int actualKeyLength = parts[1].length();
-        int maxSize = com.cloud.NetworkCloudDrive.Models.Enum.System.DEFAULTS.MAX_SIZE_OF_KEY.getMax_size();
+        int maxSize = com.cloud.NetworkCloudDrive.Models.Enum.System.DEFAULTS.MAX_SIZE_OF_KEY.getSize();
         assertTrue(actualKeyLength <= maxSize);
         assertTrue(actualKeyLength > 0);
     }

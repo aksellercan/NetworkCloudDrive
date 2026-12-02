@@ -1,16 +1,17 @@
 package com.cloud.NetworkCloudDrive.Models.Enum.System;
 
 public enum DEFAULTS {
-    MAX_SIZE_OF_KEY(16),
-    ;
+    DEFAULT_SIZE_OF_KEY(32),
+    MAX_SIZE_OF_KEY(128),
+    MIN_SIZE_OF_KEY(4);
 
-    private final int max_size;
+    private final int size;
 
-    DEFAULTS(int max_size) {
-        this.max_size = max_size;
+    DEFAULTS(int size) {
+        this.size = size;
     }
 
-    public int getMax_size() {
-        return max_size;
+    public int getSize() {
+        return size;
     }
 }

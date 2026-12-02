@@ -1,6 +1,7 @@
 package com.cloud.NetworkCloudDrive.Security;
 
 import com.cloud.NetworkCloudDrive.Models.Enum.System.DEFAULTS;
+import com.cloud.NetworkCloudDrive.Models.Enum.System.EncodeFormatTypes;
 import com.cloud.NetworkCloudDrive.Models.FileMetadata;
 import com.cloud.NetworkCloudDrive.Models.FolderMetadata;
 import org.slf4j.Logger;
@@ -115,33 +116,51 @@ public class EncodingUtility {
      * @param userId User id
      * @return BASE64 encoded with URL safe alphabet
      */
-    public String unifiedEncodeBase64(long fid, long userId) {
-        int size = Integer.parseInt(env.getProperty("encode-randomize-string-size", "3"));
-        size = Math.min(size, DEFAULTS.MAX_SIZE_OF_KEY.getMax_size());
-        String encodeFormat = fid + ":" + randomizeString(size) + ":" + userId;
-        return Base64.getUrlEncoder().withoutPadding().encodeToString((encodeFormat).getBytes());
+    public String unifiedEncodeBase64(long fid, long userId, EncodeFormatTypes type) {
+        return unifiedEncodeBase64(fid, generateKey(), userId, type);
     }
 
-    public String unifiedEncodeBase64(long fid, String key, long userId) {
-        String encodeFormat = fid + ":" + key + ":" + userId;
+    public String unifiedEncodeBase64(long fid, String key, long userId, EncodeFormatTypes type) {
+        String encodeFormat = returnTypeString(type) + fid + ":" + key + ":" + userId;
         return Base64.getUrlEncoder().withoutPadding().encodeToString((encodeFormat).getBytes());
     }
 
     public String unifiedEncodeBase64(FileMetadata fileMetadata) {
-        return unifiedEncodeBase64(fileMetadata.getId(), fileMetadata.getKey(), fileMetadata.getUserid());
+        return unifiedEncodeBase64(fileMetadata.getId(), fileMetadata.getKey(), fileMetadata.getUserid(), EncodeFormatTypes.FILE);
     }
 
     public String unifiedEncodeBase64(FolderMetadata folderMetadata) {
-        return unifiedEncodeBase64(folderMetadata.getId(), folderMetadata.getKey(), folderMetadata.getUserid());
+        return unifiedEncodeBase64(folderMetadata.getId(), folderMetadata.getKey(), folderMetadata.getUserid(), EncodeFormatTypes.FOLDER);
     }
 
     public String generateKey(int size) {
         return randomizeString(size);
     }
 
+    private String returnTypeString(EncodeFormatTypes types) {
+        switch (types) {
+            case FILE -> {
+                // f for file
+                return "f_";
+            }
+            case FOLDER -> {
+                // d for directory/folder
+                return "d_";
+            }
+            case USER -> {
+                // u for user
+                return "u_";
+            }
+            default -> {
+                // a for any
+                return "a_";
+            }
+        }
+    }
+
     public String generateKey() {
-        int size = Integer.parseInt(env.getProperty("encode-randomize-string-size", "3"));
-        size = Math.min(size, DEFAULTS.MAX_SIZE_OF_KEY.getMax_size());
+        int size = Integer.parseInt(env.getProperty("encode-randomize-string-size", String.valueOf(DEFAULTS.DEFAULT_SIZE_OF_KEY.getSize())));
+        size = Math.min(size, DEFAULTS.MAX_SIZE_OF_KEY.getSize());
         return generateKey(size);
     }
 
