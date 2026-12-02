@@ -249,6 +249,7 @@ public class FileSystemService implements FileSystemRepository {
     }
 
     @Override
+    //TODO
     public String removeFolder(FolderMetadata folder) throws IOException {
         String pathToRemove = pathUtility.resolvePathFromIdString(folder.getPath());
         logger.info("pathToRemove = {}", pathToRemove);
@@ -269,6 +270,7 @@ public class FileSystemService implements FileSystemRepository {
     }
 
     //helper function
+    // move to file utility class
 
     /**
      * Checks if there are any left over unmanaged files in directory then removes them
@@ -350,13 +352,9 @@ public class FileSystemService implements FileSystemRepository {
             logger.warn("Completed file tree deletion operation with some errors. Error count {}", errorCount);
     }
 
-//    public String renameFolder(String name, FolderMetadata folderMetadata) {
-//
-//    }
-
-    @Override
     @Deprecated
-    public String updateFolderName(String newName, FolderMetadata folder) throws Exception {
+    @Override
+    public String updateFolderNameOld(String newName, FolderMetadata folder) throws Exception {
         //find file
         Path checkExists = fileUtility.returnPathIfItExists(pathUtility.resolvePathFromIdString(folder.getPath()));
         //check duplicate
@@ -381,8 +379,19 @@ public class FileSystemService implements FileSystemRepository {
         return renamedFolder.toString();
     }
 
+
     @Override
-    public String updateFileName(String newName, FileMetadata file) throws Exception {
+    public String updateFolderName(String newName, FolderMetadata folder) {
+        String oldName = folder.getName();
+        folder.setName(newName);
+        sqLiteDAO.saveFolder(folder);
+        logger.info("Updated folder of id {} from {} to {}", folder.getId(), oldName, newName);
+        return folder.getName();
+    }
+
+    @Override
+    @Deprecated
+    public String updateFileNameOld(String newName, FileMetadata file) throws Exception {
         String folderPath = pathUtility.getFullPathToString(pathUtility.getFolderPath(file.getFolderId()));
         //find file
         Path checkExists = Paths.get(folderPath, file.getName());
@@ -417,7 +426,17 @@ public class FileSystemService implements FileSystemRepository {
     }
 
     @Override
-    public String moveFile(FileMetadata targetFile, long folderId) throws Exception {
+    public String updateFileName(String newName, FileMetadata file) {
+        String oldName = file.getName();
+        file.setName(newName);
+        sqLiteDAO.saveFile(file);
+        logger.info("Updated file of id {} from {} to {}", file.getId(), oldName, newName);
+        return file.getName();
+    }
+
+    @Override
+    @Deprecated
+    public String moveFileOld(FileMetadata targetFile, long folderId) throws Exception {
         String destinationFolder = pathUtility.getFullPathToString(pathUtility.getFolderPath(folderId));
         String currentFolder = pathUtility.getFolderPath(targetFile.getFolderId());
         String newPath = Paths.get(destinationFolder, targetFile.getName()).toString();
@@ -425,6 +444,34 @@ public class FileSystemService implements FileSystemRepository {
         //find file
         String oldPath = Paths.get(pathUtility.getBasePathToString(), currentFolder, targetFile.getName()).toString();
         logger.info("old path service {}", oldPath);
+        Path checkExists = Path.of(oldPath);
+        Path checkDestinationExists = Path.of(destinationFolder);
+        if (!Files.exists(checkExists, LinkOption.NOFOLLOW_LINKS))
+            throw new FileNotFoundException(String.format("File does not exist with name %s at path %s", targetFile.getName(), oldPath));
+        if (!Files.exists(checkDestinationExists))
+            throw new FileNotFoundException(String.format("Destination folder does not exist at path %s", checkDestinationExists));
+        Path updatedPath = Path.of(newPath);
+        Path movedFile = Files.move(checkExists, updatedPath);
+        if (!Files.exists(movedFile))
+            throw new FileSystemException(
+                    String.format("Failed to move file with name %s from %s to %s", targetFile.getName(), oldPath, newPath));
+        //set new name and path
+        targetFile.setFolderId(folderId);
+        //save
+        sqLiteDAO.saveFile(targetFile);
+        return checkDestinationExists.toString();
+    }
+
+    @Override
+    public String moveFile(FileMetadata targetFile, long folderId) throws Exception {
+        String destinationFolder = pathUtility.getFolderPath(folderId);
+        String currentFolder = pathUtility.getFolderPath(targetFile.getFolderId());
+        //forge base64 name
+        String encodedName = encodingUtility.unifiedEncodeBase64(targetFile);
+        String newPath = Paths.get(destinationFolder, encodedName).toString();
+        //find file
+        String oldPath = Paths.get(currentFolder, encodedName).toString();
+        logger.info("Move file of Id {} from path {} to {} resulting path {}", targetFile.getId(), oldPath, destinationFolder, newPath);
         Path checkExists = Path.of(oldPath);
         Path checkDestinationExists = Path.of(destinationFolder);
         if (!Files.exists(checkExists, LinkOption.NOFOLLOW_LINKS))
@@ -451,6 +498,7 @@ public class FileSystemService implements FileSystemRepository {
      * @param newPrefix  new prefix to replace old prefix with
      * @return updated Folder Metadata List
      */
+    @Deprecated
     private List<FolderMetadata> updateFolderIdPaths(List<FolderMetadata> folderList, String oldPrefix, String newPrefix) {
         List<FolderMetadata> result = new ArrayList<>();
         for (FolderMetadata folderMetadata : folderList) {

@@ -247,7 +247,7 @@ public class PathUtility {
             String encodeFolderName = encodingUtility.unifiedEncodeBase64(currentFolder);
             path.add(encodeFolderName);
         } while (nextId > 0);
-        path.add(encodingUtility.encodeBase32UserFolderName(userSession.getId(), userSession.getName(), userSession.getMail()));
+        path.add(encodingUtility.encodeBase32UserFolderName(userDTO.getUserId(), userDTO.getUserName(), userDTO.getUserEmail()));
         return batchPaths(path);
     }
 

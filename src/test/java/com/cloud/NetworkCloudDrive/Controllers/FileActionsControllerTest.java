@@ -7,7 +7,6 @@ import com.cloud.NetworkCloudDrive.Models.FileMetadata;
 import com.cloud.NetworkCloudDrive.Repositories.FileSystemRepository;
 import com.cloud.NetworkCloudDrive.Repositories.InformationRepository;
 import com.cloud.NetworkCloudDrive.Sessions.UserSession;
-import com.cloud.NetworkCloudDrive.Utilities.PathUtility;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -27,15 +26,13 @@ class FileActionsControllerTest {
     @Mock
     private FileSystemRepository fileSystemRepository;
     @Mock
-    private PathUtility pathUtility;
-    @Mock
     private UserSession userSession;
 
     private FileActionsController controller;
 
     @BeforeEach
     void setUp() {
-        controller = new FileActionsController(informationRepository, fileSystemRepository, pathUtility, userSession);
+        controller = new FileActionsController(informationRepository, fileSystemRepository);
     }
 
     @Test
