@@ -40,6 +40,10 @@ public interface FileSystemRepository {
 
     String updateFileNameOld(String newName, FileMetadata file) throws Exception;
 
+    String removeFileOld(FileMetadata file) throws Exception;
+
+
+    String moveFolderOld(FolderMetadata folder, long destinationFolderId) throws Exception;
 
     /**
      * <p>Moves folder(s) to new location.</p>

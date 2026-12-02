@@ -241,8 +241,9 @@ public class FileService implements FileRepository {
     @Override
     public FolderMetadata createFolder(String folderName, long folderId) throws Exception {
         // Paths
-        String userFolder = pathUtility.getFolderPath(folderId);
-        String fullPath = pathUtility.getFullPathToString(userFolder);
+//        String userFolder = pathUtility.getFolderPath(folderId);
+        String fullPath = pathUtility.getFolderPath(folderId);
+//                pathUtility.getFullPathToString(userFolder);
         if (!pathUtility.isFilenameAllowed(folderName))
             throw new SecurityException("Path is not allowed");
         // Folder metadata
@@ -256,7 +257,7 @@ public class FileService implements FileRepository {
         createdFolder.setName(folderName);
         createdFolder.setKey(key);
         // Check if duplicate
-        if (fileUtility.checkIfFileExistsDecodeNames(userFolder, folderName))
+        if (fileUtility.checkIfFileExistsDecodeNames(fullPath, folderName))
             throw new FileAlreadyExistsException(String.format("Folder with name %s already exists at this path %s.", folderName, fullPath));
         // Create directory
         Path folder = Paths.get(fullPath, encodedFolderName);

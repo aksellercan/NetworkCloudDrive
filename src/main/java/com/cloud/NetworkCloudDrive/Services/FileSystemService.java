@@ -235,10 +235,26 @@ public class FileSystemService implements FileSystemRepository {
     }
 
     @Override
-    public String removeFile(FileMetadata file) throws Exception {
+    public String removeFileOld(FileMetadata file) throws Exception {
         //find folder
         Path checkExists = fileUtility.returnPathIfItExists(Paths.get(
                 pathUtility.getFolderPath(file.getFolderId()), file.getName()).toString());
+        //remove Folder
+        // use nio instead
+        if (!Files.deleteIfExists(checkExists))
+            throw new FileSystemException(String.format("Failed to remove folder at path %s\n", checkExists));
+        sqLiteDAO.deleteFile(file);
+        thumbnailRepository.deleteThumbnailByFileID(file.getId());
+        return checkExists.toString();
+    }
+
+    @Override
+    public String removeFile(FileMetadata file) throws Exception {
+        //forge encoded name
+        String encodedName = encodingUtility.unifiedEncodeBase64(file);
+        //find folder
+        Path checkExists = fileUtility.returnPathIfItExists(Paths.get(
+                pathUtility.getFolderPath(file.getFolderId()), encodedName).toString());
         //remove Folder
         // use nio instead
         if (!Files.deleteIfExists(checkExists))
@@ -520,7 +536,7 @@ public class FileSystemService implements FileSystemRepository {
      * @throws Exception throws FileSystemException and FileNotFoundException
      */
     @Override
-    public String moveFolder(FolderMetadata folder, long destinationFolderId) throws Exception {
+    public String moveFolderOld(FolderMetadata folder, long destinationFolderId) throws Exception {
         String sourcePath = pathUtility.getFolderPath(folder.getId());
         logger.warn("source path {}", sourcePath);
         // check if source folder exists
@@ -546,5 +562,21 @@ public class FileSystemService implements FileSystemRepository {
         sqLiteDAO.saveAllFolders(folderMetadataList);
         // return new path
         return updatedPath.toString();
+    }
+
+    @Override
+    public String moveFolder(FolderMetadata folder, long destinationFolderId) throws Exception {
+        String encodedName = encodingUtility.unifiedEncodeBase64(folder);
+        Path currentPath = fileUtility.returnPathIfItExists(pathUtility.getFolderPath(folder.getId()));
+        Path destinationPath = fileUtility.returnPathIfItExists(pathUtility.getFolderPath(destinationFolderId));
+        /*
+        NOTE:
+            Paths.get == Path.of (Note Paths.get may be deprecated later)
+            source: https://stackoverflow.com/a/58631951/17372695
+        */
+        Path action = Files.move(currentPath, Paths.get(destinationPath.toString(), encodedName));
+        folder.setParentFolderId(destinationFolderId);
+        sqLiteDAO.saveFolder(folder);
+        return action.toString();
     }
 }

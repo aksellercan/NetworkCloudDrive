@@ -26,14 +26,18 @@ public class FolderActionsController {
     private final FileSystemRepository fileSystemRepository;
     private final PathUtility pathUtility;
 
-    public FolderActionsController(InformationRepository informationRepository, EncodingUtility encodingUtility, FileSystemRepository fileSystemRepository, PathUtility pathUtility) {
+    public FolderActionsController(
+            InformationRepository informationRepository,
+            EncodingUtility encodingUtility,
+            FileSystemRepository fileSystemRepository,
+            PathUtility pathUtility) {
         this.informationRepository = informationRepository;
         this.encodingUtility = encodingUtility;
         this.fileSystemRepository = fileSystemRepository;
         this.pathUtility = pathUtility;
     }
 
-    @GetMapping(version = "2.0", value = "rename")
+    @PatchMapping(version = "2.0", value = "rename")
     public @ResponseBody ResponseEntity<?> rename(@RequestBody UpdateFolderNameDTO updateFolderNameDTO) throws Exception {
         FolderMetadata oldFolder = informationRepository.getFolderMetadata(updateFolderNameDTO.getFolder_id());
         String oldName = encodingUtility.decodedBase32SplitArray(oldFolder.getName())[1];
@@ -43,10 +47,10 @@ public class FolderActionsController {
                         updateFolderNameDTO.getFolder_id(), oldName, updateFolderNameDTO.getName(), updatedPath));
     }
 
-    @GetMapping(version = "2.0", value = "move")
+    @PatchMapping(version = "2.0", value = "move")
     public @ResponseBody ResponseEntity<?> move(@RequestBody UpdateFolderPathDTO updateFolderPathDTO) throws Exception {
         FolderMetadata folderToMove = informationRepository.getFolderMetadata(updateFolderPathDTO.getFormer_folder_id());
-        String oldPath = pathUtility.resolvePathFromIdString(folderToMove.getPath());
+        String oldPath = pathUtility.getFolderPath(updateFolderPathDTO.getFormer_folder_id());
         String newPath = fileSystemRepository.moveFolder(folderToMove, updateFolderPathDTO.getDestination_folder_id());
         return ResponseEntity.ok().contentType(MediaType.APPLICATION_JSON).
                 body(new JSONMapResponse(

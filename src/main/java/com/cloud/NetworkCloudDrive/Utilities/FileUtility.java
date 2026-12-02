@@ -95,7 +95,7 @@ public class FileUtility {
      * @throws IOException if filepath is invalid
      */
     public boolean checkIfFileExistsDecodeNames(String filePath, String decodedFileName) throws IOException {
-        return getFileAndFolderPathsFromFolder(pathUtility.getFullPath(filePath)).stream().
+        return getFileAndFolderPathsFromFolder(Path.of(filePath)).stream().
                 anyMatch(file -> !isIgnoredFile(file.toFile().getName())
                         &&
                         encodingUtility.decodedBase32SplitArray(file.toFile().getName())[1].equals(decodedFileName));
