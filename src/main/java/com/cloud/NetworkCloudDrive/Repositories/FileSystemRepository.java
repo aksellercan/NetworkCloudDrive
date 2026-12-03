@@ -31,20 +31,6 @@ public interface FileSystemRepository {
 
     String moveFile(FileMetadata targetFile, long folderId) throws Exception;
 
-    /*
-    OLD DEPRECATED FUNCTIONS
-     */
-
-    String updateFolderNameOld(String newName, FolderMetadata folder) throws Exception;
-
-
-    String updateFileNameOld(String newName, FileMetadata file) throws Exception;
-
-    String removeFileOld(FileMetadata file) throws Exception;
-
-
-    String moveFolderOld(FolderMetadata folder, long destinationFolderId) throws Exception;
-
     /**
      * <p>Moves folder(s) to new location.</p>
      *
@@ -58,12 +44,6 @@ public interface FileSystemRepository {
      * @throws Exception throws FileSystemException and FileNotFoundException
      */
     String moveFolder(FolderMetadata folder, long destinationFolderId) throws Exception;
-
-    String moveFileOld(FileMetadata targetFile, long folderId) throws Exception;
-
-    /*
-    END
-     */
 
     // Filters and Sorting
     Map<String, List<?>> getListOfMetadataFromPath(List<Path> filePaths, SortListEnum sortListEnum) throws SQLException;
