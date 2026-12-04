@@ -29,9 +29,7 @@ import java.util.concurrent.CompletableFuture;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
-import static org.mockito.Mockito.doThrow;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 class FileControllerTest {
@@ -49,7 +47,7 @@ class FileControllerTest {
 
     @BeforeEach
     void setUp() {
-        controller = new FileController(informationRepository, encodingUtility, pathUtility, fileRepository);
+        controller = new FileController(informationRepository, pathUtility, fileRepository);
     }
 
     @Test

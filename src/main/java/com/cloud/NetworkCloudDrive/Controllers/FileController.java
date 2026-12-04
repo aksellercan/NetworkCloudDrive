@@ -8,7 +8,6 @@ import com.cloud.NetworkCloudDrive.Models.Response.JSONErrorResponse;
 import com.cloud.NetworkCloudDrive.Models.Response.JSONResponse;
 import com.cloud.NetworkCloudDrive.Repositories.FileRepository;
 import com.cloud.NetworkCloudDrive.Repositories.InformationRepository;
-import com.cloud.NetworkCloudDrive.Security.EncodingUtility;
 import com.cloud.NetworkCloudDrive.Utilities.PathUtility;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -22,25 +21,21 @@ import org.springframework.web.multipart.MultipartFile;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.FileAlreadyExistsException;
-import java.nio.file.FileSystemException;
 import java.sql.SQLException;
 
 @RestController
 @RequestMapping(path = "file")
 public class FileController {
     private final FileRepository fileRepository;
-    private final EncodingUtility encodingUtility;
     private final InformationRepository informationRepository;
     private final Logger logger = LoggerFactory.getLogger(FileController.class);
     private final PathUtility pathUtility;
 
     public FileController(
             InformationRepository informationRepository,
-            EncodingUtility encodingUtility,
             PathUtility pathUtility,
             FileRepository fileRepository) {
         this.informationRepository = informationRepository;
-        this.encodingUtility = encodingUtility;
         this.pathUtility = pathUtility;
         this.fileRepository = fileRepository;
     }
@@ -100,54 +95,11 @@ public class FileController {
                 .body(file);
     }
 
-    @GetMapping(value = "download", version = "1.0")
-    public ResponseEntity<?> downloadFileOld(@RequestParam long fileid) {
-        try {
-            FileMetadata metadata = informationRepository.getFileMetadataOld(fileid);
-            String actualPath = pathUtility.getFolderPathOld(metadata.getFolderId());
-            String decodedFileName = encodingUtility.decodedBase32SplitArray(metadata.getName())[1];
-            String safeQuotes = decodedFileName.replace("\"", "\\\"");
-            String serialize = URLEncoder.encode(safeQuotes, StandardCharsets.UTF_8);
-            Resource file = fileRepository.getFileOld(metadata, actualPath).get();
-            return ResponseEntity.ok().
-                    header(HttpHeaders.CONTENT_DISPOSITION,
-                            "attachment; filename=\"" + serialize + "\" ")
-                    .contentType(MediaType.parseMediaType(metadata.getMimiType()))
-                    .contentLength(metadata.getSize())
-                    .body(file);
-        } catch (FileSystemException fse) {
-            logger.error("Internal error occurred. {}", fse.getMessage());
-            return ResponseEntity.internalServerError().body(new JSONErrorResponse(fse, "Internal error occurred"));
-        } catch (Exception e) {
-            logger.error("Failed to download file. {}", e.getMessage());
-            return ResponseEntity.internalServerError().body(
-                    new JSONErrorResponse(e, "Failed to download file"));
-        }
-    }
-
     @PostMapping(value = "create/folder", version = "2.0")
     public ResponseEntity<?> createFolder(@RequestBody CreateFolderDTO folderDTO) throws Exception {
         FolderMetadata folderMetadata = fileRepository.createFolder(folderDTO.getName(), folderDTO.getFolder_id());
         folderMetadata.setPath(pathUtility.imperativePathResolver(folderMetadata.getId()));
         return ResponseEntity.ok().body(folderMetadata);
-    }
-
-    @PostMapping(value = "create/folder", version = "1.0")
-    public ResponseEntity<?> createFolderOld(@RequestBody CreateFolderDTO folderDTO) {
-        try {
-            FolderMetadata folderMetadata = fileRepository.createFolderOld(folderDTO.getName(), folderDTO.getFolder_id());
-            folderMetadata.setPath(pathUtility.resolvePathFromIdString(folderMetadata.getPath()));
-            return ResponseEntity.ok().body(folderMetadata);
-        } catch (FileAlreadyExistsException fae) {
-            logger.error("Folder with name {} already exists. {}", folderDTO.getName(), fae.getMessage());
-            return ResponseEntity.badRequest().body(new JSONErrorResponse(fae));
-        } catch (SecurityException e) {
-            logger.error("Path is not allowed: {}. {}", folderDTO.getName(), e.getMessage());
-            return ResponseEntity.internalServerError().body(new JSONErrorResponse(e, "Security Error"));
-        } catch (Exception e) {
-            logger.error("Error creating folder with name: {}. {}", folderDTO.getName(), e.getMessage());
-            return ResponseEntity.internalServerError().body(new JSONErrorResponse(e, "IO Error"));
-        }
     }
 
     @PatchMapping(value = "mark", params = {"m", "fid"})

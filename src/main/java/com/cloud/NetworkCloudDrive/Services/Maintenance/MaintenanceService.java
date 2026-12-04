@@ -1,5 +1,7 @@
 package com.cloud.NetworkCloudDrive.Services.Maintenance;
 
+import com.cloud.NetworkCloudDrive.Models.DTO.FileHandlerDTO;
+import com.cloud.NetworkCloudDrive.Models.DTO.FolderHandlerDTO;
 import com.cloud.NetworkCloudDrive.Models.DTO.UserDTO;
 import com.cloud.NetworkCloudDrive.Models.Domain.ScanResults;
 import com.cloud.NetworkCloudDrive.Models.Domain.ThumbnailScanResults;
@@ -16,6 +18,7 @@ import com.cloud.NetworkCloudDrive.Repositories.Maintenance.MaintenanceRepositor
 import com.cloud.NetworkCloudDrive.Repositories.Maintenance.ThumbnailRepository;
 import com.cloud.NetworkCloudDrive.Repositories.Tasks.JobExecutorInterface;
 import com.cloud.NetworkCloudDrive.Security.EncodingUtility;
+import com.cloud.NetworkCloudDrive.Sessions.UserSession;
 import com.cloud.NetworkCloudDrive.Utilities.FileUtility;
 import com.cloud.NetworkCloudDrive.Utilities.PathUtility;
 import org.slf4j.Logger;
@@ -29,9 +32,9 @@ import java.nio.file.FileSystemException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.sql.SQLException;
 import java.util.List;
 import java.util.concurrent.ExecutionException;
+import java.util.function.BiFunction;
 import java.util.function.Predicate;
 
 @Service
@@ -44,6 +47,7 @@ public class MaintenanceService implements MaintenanceRepository {
     private final ThumbnailRepository thumbnailRepository;
     private final ThumbnailProperties thumbnailProperties;
     private final JobExecutorInterface jobExecutor;
+    private final UserSession userSession;
     private ScanResults scanResults;
 
     public MaintenanceService(
@@ -54,7 +58,7 @@ public class MaintenanceService implements MaintenanceRepository {
             ThumbnailRepository thumbnailRepository,
             ThumbnailProperties thumbnailProperties,
             @Lazy
-            JobExecutorInterface jobExecutorInterface) {
+            JobExecutorInterface jobExecutorInterface, UserSession userSession) {
         this.fileUtility = fileUtility;
         this.encodingUtility = encodingUtility;
         this.sqLiteDAO = sqLiteDAO;
@@ -62,27 +66,40 @@ public class MaintenanceService implements MaintenanceRepository {
         this.thumbnailRepository = thumbnailRepository;
         this.thumbnailProperties = thumbnailProperties;
         this.jobExecutor = jobExecutorInterface;
+        this.userSession = userSession;
     }
 
-    private Path startingDirectory(long folderId) throws FileSystemException, SQLException {
+    private Path startingDirectory(long folderId) throws FileSystemException {
         return pathUtility.getFullPath(pathUtility.getFolderPath(folderId));
     }
 
     @Override
-    public Object scanOptionsControllerConverter(Job job) throws SQLException {
+    public Object scanOptionsControllerConverter(Job job) {
         MaintenanceJob maintenanceJob = (MaintenanceJob) job;
         return scanOptionsController(maintenanceJob.getUserDTO(), maintenanceJob.getStartingDirectory(), maintenanceJob.getStartingFolderId(), maintenanceJob.getScanOptions());
     }
 
     //controller for scan options
     @Override
-    public Object scanOptionsController(UserDTO userDTO, Path startingDirectory, long folderId, ScanOptions scanOptions) throws SQLException {
+    public Object scanOptionsController(UserDTO userDTO, Path startingDirectory, long folderId, ScanOptions scanOptions) {
         ScanResults scanResults = new ScanResults();
         setScanResultsSession(scanResults);
         logger.info("Scan options {}", scanOptions);
         switch (scanOptions) {
             case NORMAL, GO_INTO_FOLDERS, CREATE_THUMBNAILS:
                 scanDirectory(userDTO, startingDirectory, Files::exists, true, true);
+                scanDirectoryVersatile(userDTO,
+                        startingDirectory,
+                        Files::exists,
+                        true,
+                        true,
+                        (fileHandlerDTO, folderHandlerDTO) -> {
+                            try {
+                                return handleFileCheck(fileHandlerDTO.getCurrentFile().toFile(), fileHandlerDTO.getUserDTO(), folderId, true);
+                            } catch (IOException e) {
+                                return File.listRoots()[1];
+                            }
+                        });
                 break;
             case ONLY_FILES:
                 scanDirectory(userDTO, startingDirectory, Files::isRegularFile, false, true);
@@ -108,13 +125,13 @@ public class MaintenanceService implements MaintenanceRepository {
     }
 
     @Override
-    public ScanTaskResponse queueScan(long folderId, ScanOptions scanOptions) throws FileSystemException, SQLException {
+    public ScanTaskResponse queueScan(long folderId, ScanOptions scanOptions) throws FileSystemException {
         MaintenanceJob maintenanceJob = new MaintenanceJob(startingDirectory(folderId), folderId, scanOptions);
         jobExecutor.queueJobs(maintenanceJob);
         return new ScanTaskResponse(maintenanceJob.getJobName(), maintenanceJob.getId(), maintenanceJob.getAddedOn(), maintenanceJob.getJobStatus());
     }
 
-    private long getFolderId(File parentFolder, long userId) throws SQLException {
+    private long getFolderId(File parentFolder, long userId) {
         return encodingUtility.isEncodedStringUserDirectory(parentFolder.getName())
                 ?
                 0L //root folder
@@ -165,8 +182,56 @@ public class MaintenanceService implements MaintenanceRepository {
         }
     }
 
+    public boolean scanDirectoryVersatile(
+            UserDTO userDTO,
+            Path startingPath,
+            Predicate<Path> filter,
+            boolean useRecursion,
+            boolean createThumbnails,
+            BiFunction<FileHandlerDTO, FolderHandlerDTO, File> function) {
+        try {
+            logger.info("Start versatile scan function at {}", startingPath);
+            List<Path> folders = fileUtility.getFileAndFolderPathsFromFolder(startingPath).stream().filter(filter).toList();
+            for (Path files : folders) {
+                logger.info("Currently on {}: {}", (Files.isRegularFile(files) ? "FILE" : "FOLDER"), files.getFileName());
+                if (fileUtility.isIgnoredFile(files.getFileName().toString())) {
+                    logger.info("Skip ignorable file or folder {}", files.getFileName().toString());
+                    continue;
+                }
+                if (Files.isRegularFile(files)) {
+                    scanResults.incrementDiscoveredFileCount();
+                    function.apply(new FileHandlerDTO(files, userDTO, createThumbnails), null);
+                    continue;
+                }
+                if (encodingUtility.isBase32Decodable(files.getFileName().toString())) {
+                    logger.info("decodable skipping");
+                    if (Files.isDirectory(files)) {
+                        scanResults.incrementDiscoveredFolderCount();
+                        if (useRecursion) {
+                            if (!scanDirectory(userDTO, files, filter, true, createThumbnails))
+                                throw new RuntimeException("Failed to enter folder");
+                        }
+                    }
+                    continue;
+                }
+                long folderId = getFolderId(files.getParent().toFile(), userDTO.getUserId());
+                logger.info("Enter folder handling FolderID {}", folderId);
+                scanResults.incrementDiscoveredFolderCount();
+                File createdFolder = function.apply(null, new FolderHandlerDTO(files, userDTO, folderId));
+                if (useRecursion) {
+                    if (!scanDirectory(userDTO, createdFolder.toPath(), filter, true, createThumbnails))
+                        throw new RuntimeException("Failed to enter created folder");
+                }
+            }
+            return true;
+        } catch (Exception e) {
+            logger.error("Exception occurred {}", e.getMessage());
+            return false;
+        }
+    }
+
     @Override
-    public ThumbnailScanResults recursiveThumbnailScanInvoker(UserDTO userDTO, long folderId) throws SQLException {
+    public ThumbnailScanResults recursiveThumbnailScanInvoker(UserDTO userDTO, long folderId) {
         ThumbnailScanResults thumbnailScanResults = new ThumbnailScanResults();
         List<Long> folderMetadataContainingPath = sqLiteDAO.findAllStartsWithIdPathReturnsLongList(sqLiteDAO.getIdPath(folderId, userDTO.getUserId()), userDTO.getUserId());
         logger.info("size {}", folderMetadataContainingPath.size());
@@ -255,7 +320,6 @@ public class MaintenanceService implements MaintenanceRepository {
                 new FileMetadata(
                         currentFile.getName(),
                         folderId,
-//                        userSession.getId(),
                         userDTO.getUserId(),
                         fileUtility.getMimeTypeFromExtensionUsingTikaCore(currentFile),
                         currentFile.getTotalSpace());
@@ -379,4 +443,6 @@ public class MaintenanceService implements MaintenanceRepository {
         Path newName = Paths.get(path.getParent().toFile().getPath(), encodedString);
         return Files.move(path, newName);
     }
+
+
 }
