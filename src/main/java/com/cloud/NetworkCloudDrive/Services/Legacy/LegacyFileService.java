@@ -2,7 +2,6 @@ package com.cloud.NetworkCloudDrive.Services.Legacy;
 
 import com.cloud.NetworkCloudDrive.Models.DTO.JobDTO;
 import com.cloud.NetworkCloudDrive.Models.DTO.UploadFileMetadataDTO;
-import com.cloud.NetworkCloudDrive.Models.Enum.System.EncodeFormatTypes;
 import com.cloud.NetworkCloudDrive.Models.FileMetadata;
 import com.cloud.NetworkCloudDrive.Models.FolderMetadata;
 import com.cloud.NetworkCloudDrive.Models.Jobs.ThumbnailJob;
@@ -60,7 +59,7 @@ public class LegacyFileService implements LegacyFileRepository {
 
     @Deprecated
     @Override
-    public Map<String, ?> uploadFilesOld(MultipartFile[] files, String folderPath, long folderId) throws IOException, ExecutionException, InterruptedException {
+    public Map<String, ?> uploadFiles(MultipartFile[] files, String folderPath, long folderId) throws IOException, ExecutionException, InterruptedException {
         List<UploadFileMetadataDTO> uploadedFiles = new ArrayList<>();
         List<JobDTO> createdJobs = new ArrayList<>();
         int savedFileCount = 0;
@@ -116,7 +115,7 @@ public class LegacyFileService implements LegacyFileRepository {
 
     @Async
     @Deprecated
-    public CompletableFuture<Path> storeFileOld(InputStream inputStream, String fileName, String parentPath) throws IOException {
+    public CompletableFuture<Path> storeFile(InputStream inputStream, String fileName, String parentPath) throws IOException {
         Path userDirectory = pathUtility.getBasePath().resolve(Path.of(parentPath)); /* To be extended */
         Files.createDirectories(userDirectory);
         Path filePath = userDirectory.resolve(fileName);
@@ -131,7 +130,7 @@ public class LegacyFileService implements LegacyFileRepository {
     @Async
     @Deprecated
     @Override
-    public CompletableFuture<Resource> getFileOld(FileMetadata file, String path) throws Exception {
+    public CompletableFuture<Resource> getFile(FileMetadata file, String path) throws Exception {
         Path filePath = Paths.get(pathUtility.getFullPathToString(path), file.getName());
         Path normalizedRoot = pathUtility.getBasePath().normalize().toAbsolutePath();
         if (filePath.startsWith(normalizedRoot))
@@ -144,40 +143,9 @@ public class LegacyFileService implements LegacyFileRepository {
         return CompletableFuture.completedFuture(new UrlResource(filePath.toAbsolutePath().toUri()));
     }
 
-    @Override
-    public FolderMetadata createFolder(String folderName, long folderId) throws Exception {
-        // Paths
-//        String userFolder = pathUtility.getFolderPath(folderId);
-        String fullPath = pathUtility.getFolderPath(folderId);
-//                pathUtility.getFullPathToString(userFolder);
-        if (!pathUtility.isFilenameAllowed(folderName))
-            throw new SecurityException("Path is not allowed");
-        // Folder metadata
-        FolderMetadata createdFolder = new FolderMetadata();
-        sqLiteDAO.persistObjects(createdFolder);
-        String key = encodingUtility.generateKey();
-        String encodedFolderName = encodingUtility.unifiedEncodeBase64(createdFolder.getId(), key, userSession.getId(), EncodeFormatTypes.FOLDER);
-        //will be primary way to path
-        createdFolder.setParentFolderId(folderId);
-        createdFolder.setUserid(userSession.getId());
-        createdFolder.setName(folderName);
-        createdFolder.setKey(key);
-        // Check if duplicate
-        if (fileUtility.checkIfFileExistsDecodeNames(fullPath, folderName))
-            throw new FileAlreadyExistsException(String.format("Folder with name %s already exists at this path %s.", folderName, fullPath));
-        // Create directory
-        Path folder = Paths.get(fullPath, encodedFolderName);
-        if (!pathUtility.isPathAllowed(folder))
-            throw new SecurityException("Path out of bounds");
-        if (Files.notExists(Files.createDirectory(folder)))
-            throw new IOException(String.format("Cannot create directory, with name %s.", folderName));
-        // save and return metadata
-        return sqLiteDAO.saveFolder(createdFolder);
-    }
-
     @Deprecated
     @Override
-    public FolderMetadata createFolderOld(String folderName, long folderId) throws Exception {
+    public FolderMetadata createFolder(String folderName, long folderId) throws Exception {
         // Paths
         String idPath = sqLiteDAO.getIdPath(folderId, userSession.getId());
         String userFolder = pathUtility.getFolderPath(folderId);

@@ -15,15 +15,13 @@ import java.util.concurrent.ExecutionException;
 @Repository
 public interface LegacyFileRepository {
     @Deprecated
-    Map<String, ?> uploadFilesOld(MultipartFile[] files, String folderPath, long folderId) throws IOException, ExecutionException, InterruptedException;
+    Map<String, ?> uploadFiles(MultipartFile[] files, String folderPath, long folderId) throws IOException, ExecutionException, InterruptedException;
 
     @Async
     @Deprecated
-    CompletableFuture<Resource> getFileOld(FileMetadata file, String path) throws Exception;
-
-    FolderMetadata createFolder(String folderName, long folderId) throws Exception;
+    CompletableFuture<Resource> getFile(FileMetadata file, String path) throws Exception;
 
     @Deprecated
-    FolderMetadata createFolderOld(String folderName, long folderId) throws Exception;
+    FolderMetadata createFolder(String folderName, long folderId) throws Exception;
 
 }
