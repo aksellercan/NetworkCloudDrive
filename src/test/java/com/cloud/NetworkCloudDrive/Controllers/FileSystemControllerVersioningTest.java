@@ -1,7 +1,9 @@
 package com.cloud.NetworkCloudDrive.Controllers;
 
+import com.cloud.NetworkCloudDrive.Configuration.Advices.ListControllerAdvice;
 import com.cloud.NetworkCloudDrive.Repositories.FileSystemRepository;
 import com.cloud.NetworkCloudDrive.Repositories.InformationRepository;
+import com.cloud.NetworkCloudDrive.Repositories.ListRepository;
 import com.cloud.NetworkCloudDrive.Security.EncodingUtility;
 import com.cloud.NetworkCloudDrive.Sessions.UserSession;
 import com.cloud.NetworkCloudDrive.Utilities.FileUtility;
@@ -36,6 +38,8 @@ class FileSystemControllerVersioningTest {
     @MockitoBean
     private FileSystemRepository fileSystemRepository;
     @MockitoBean
+    private ListRepository listRepository;
+    @MockitoBean
     private FileUtility fileUtility;
     @MockitoBean
     private InformationRepository informationRepository;
@@ -47,6 +51,8 @@ class FileSystemControllerVersioningTest {
     private PathUtility pathUtility;
 
     private MockMvc mockMvc;
+    @Autowired
+    private ListControllerAdvice list;
 
     @BeforeEach
     void setUp() {
@@ -55,7 +61,7 @@ class FileSystemControllerVersioningTest {
 
     @Test
     void recents_Version1_ReturnsOk() throws Exception {
-        when(fileSystemRepository.collectAllRecents())
+        when(listRepository.collectAllRecents())
                 .thenReturn(Map.of("files", List.of(), "folders", List.of()));
 
         mockMvc.perform(get("/api/v1/filesystem/recents").with(user("testuser")))
@@ -64,7 +70,7 @@ class FileSystemControllerVersioningTest {
 
     @Test
     void recents_Version2_WithPaging_ReturnsOk() throws Exception {
-        when(fileSystemRepository.collectAllRecentsPageable(any(Pageable.class)))
+        when(listRepository.collectAllRecentsPageable(any(Pageable.class)))
                 .thenReturn(Map.of("files", List.of(), "folders", List.of()));
 
         mockMvc.perform(get("/api/v2/filesystem/recents").with(user("testuser"))

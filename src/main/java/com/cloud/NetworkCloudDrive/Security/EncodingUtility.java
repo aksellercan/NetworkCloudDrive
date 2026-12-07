@@ -159,9 +159,12 @@ public class EncodingUtility {
     }
 
     public String generateKey() {
-        int size = Integer.parseInt(env.getProperty("encode-randomize-string-size", String.valueOf(DEFAULTS.DEFAULT_SIZE_OF_KEY.getSize())));
-        size = Math.min(size, DEFAULTS.MAX_SIZE_OF_KEY.getSize());
-        return generateKey(size);
+        return generateKey(
+                Math.min(
+                        Math.max(Integer.parseInt(env.getProperty(
+                                        "encode-randomize-string-size",
+                                        String.valueOf(DEFAULTS.DEFAULT_SIZE_OF_KEY.getSize()))),
+                                DEFAULTS.MIN_SIZE_OF_KEY.getSize()), DEFAULTS.MAX_SIZE_OF_KEY.getSize()));
     }
 
     /**

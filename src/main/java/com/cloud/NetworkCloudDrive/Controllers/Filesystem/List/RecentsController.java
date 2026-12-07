@@ -2,7 +2,7 @@ package com.cloud.NetworkCloudDrive.Controllers.Filesystem.List;
 
 import com.cloud.NetworkCloudDrive.Models.Response.JSONErrorResponse;
 import com.cloud.NetworkCloudDrive.Models.Response.JSONObjectArrayResponse;
-import com.cloud.NetworkCloudDrive.Repositories.FileSystemRepository;
+import com.cloud.NetworkCloudDrive.Repositories.ListRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.PageRequest;
@@ -17,10 +17,10 @@ import java.util.Map;
 @RequestMapping(value = "filesystem/recents")
 public class RecentsController {
     private final Logger logger = LoggerFactory.getLogger(RecentsController.class);
-    private final FileSystemRepository fileSystemRepository;
+    private final ListRepository listRepository;
 
-    public RecentsController(FileSystemRepository fileSystemRepository) {
-        this.fileSystemRepository = fileSystemRepository;
+    public RecentsController(ListRepository listRepository) {
+        this.listRepository = listRepository;
     }
 
     @GetMapping(version = "3.0")
@@ -28,7 +28,7 @@ public class RecentsController {
                                             @RequestParam(required = false) Integer page,
                                             @RequestParam(required = false) Integer size) {
         return ResponseEntity.ok(new JSONObjectArrayResponse(new Object[]{
-                fileSystemRepository.collectAllRecents(page, size)
+                listRepository.collectAllRecents(page, size)
         }, "Recent files and folders"));
     }
 
@@ -39,7 +39,7 @@ public class RecentsController {
                     .contentType(MediaType.APPLICATION_JSON)
                     .body(new JSONObjectArrayResponse(
                             new Object[]{
-                                    fileSystemRepository.collectAllRecents()
+                                    listRepository.collectAllRecents()
                             }, "Recent Files and Folders"));
         } catch (Exception e) {
             logger.error("Failed to list recents, reason: {}!", e.getMessage());
@@ -55,7 +55,7 @@ public class RecentsController {
             Pageable pageable = PageRequest.of(page, size);
             return ResponseEntity.ok()
                     .body(new JSONObjectArrayResponse(new Object[]{
-                            fileSystemRepository.collectAllRecentsPageable(pageable),
+                            listRepository.collectAllRecentsPageable(pageable),
                             pageable},
                             "Paged files and folders list"
                     ));
@@ -74,7 +74,7 @@ public class RecentsController {
             return ResponseEntity.ok()
                     .contentType(MediaType.APPLICATION_JSON)
                     .body(new JSONObjectArrayResponse(new Object[]{
-                            Map.of("folders", fileSystemRepository.getRecentFoldersPageable(pageable)),
+                            Map.of("folders", listRepository.getRecentFoldersPageable(pageable)),
                             pageable}, "Paged folders list"
                     ));
         } catch (Exception e) {
@@ -92,7 +92,7 @@ public class RecentsController {
             return ResponseEntity.ok()
                     .contentType(MediaType.APPLICATION_JSON)
                     .body(new JSONObjectArrayResponse(new Object[]{
-                            Map.of("files", fileSystemRepository.getRecentFilesPageable(pageable)),
+                            Map.of("files", listRepository.getRecentFilesPageable(pageable)),
                             pageable}, "Paged files list"
                     ));
         } catch (Exception e) {

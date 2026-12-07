@@ -4,7 +4,7 @@ import com.cloud.NetworkCloudDrive.Models.Enum.FilterListEnum;
 import com.cloud.NetworkCloudDrive.Models.Enum.SortListEnum;
 import com.cloud.NetworkCloudDrive.Models.Response.JSONErrorResponse;
 import com.cloud.NetworkCloudDrive.Models.Response.JSONObjectArrayResponse;
-import com.cloud.NetworkCloudDrive.Repositories.FileSystemRepository;
+import com.cloud.NetworkCloudDrive.Repositories.ListRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.PageRequest;
@@ -20,10 +20,10 @@ import java.util.Map;
 @RequestMapping(value = "filesystem/marked")
 public class MarkedController {
     private final Logger logger = LoggerFactory.getLogger(MarkedController.class);
-    private final FileSystemRepository fileSystemRepository;
+    private final ListRepository listRepository;
 
-    public MarkedController(FileSystemRepository fileSystemRepository) {
-        this.fileSystemRepository = fileSystemRepository;
+    public MarkedController(ListRepository listRepository) {
+        this.listRepository = listRepository;
     }
 
     @GetMapping(version = "3.0")
@@ -40,7 +40,7 @@ public class MarkedController {
                 case FOLDERS_ONLY -> message = "Marked Folders";
             }
         }
-        return ResponseEntity.ok().body(Map.of(message, fileSystemRepository.collectAllMarked(sort, filter, filterQuery)));
+        return ResponseEntity.ok().body(Map.of(message, listRepository.collectAllMarked(sort, filter, filterQuery)));
     }
 
     @GetMapping(version = "1.0")
@@ -50,7 +50,7 @@ public class MarkedController {
                     .contentType(MediaType.APPLICATION_JSON)
                     .body(new JSONObjectArrayResponse(
                             new Object[]{
-                                    fileSystemRepository.collectAllRecents()
+                                    listRepository.collectAllRecents()
                             }, "Recent Files and Folders"));
         } catch (Exception e) {
             logger.error("Failed to list recents, reason: {}!", e.getMessage());
@@ -65,7 +65,7 @@ public class MarkedController {
         Pageable pageable = PageRequest.of(page, size);
         return ResponseEntity.ok()
                 .body(new JSONObjectArrayResponse(new Object[]{
-                        fileSystemRepository.collectAllRecentsPageable(pageable),
+                        listRepository.collectAllRecentsPageable(pageable),
                         pageable},
                         "Paged files and folders list"
                 ));
@@ -78,7 +78,7 @@ public class MarkedController {
             return ResponseEntity.ok()
                     .contentType(MediaType.APPLICATION_JSON)
                     .body(new JSONObjectArrayResponse(new Object[]{
-                            Map.of("folders", fileSystemRepository.getRecentFoldersPageable(pageable)),
+                            Map.of("folders", listRepository.getRecentFoldersPageable(pageable)),
                             pageable}, "Paged folders list"
                     ));
         } catch (Exception e) {
@@ -96,7 +96,7 @@ public class MarkedController {
             return ResponseEntity.ok()
                     .contentType(MediaType.APPLICATION_JSON)
                     .body(new JSONObjectArrayResponse(new Object[]{
-                            Map.of("files", fileSystemRepository.getRecentFilesPageable(pageable)),
+                            Map.of("files", listRepository.getRecentFilesPageable(pageable)),
                             pageable}, "Paged files list"
                     ));
         } catch (Exception e) {

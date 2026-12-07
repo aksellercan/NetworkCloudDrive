@@ -9,7 +9,7 @@ import com.cloud.NetworkCloudDrive.Models.FileMetadata;
 import com.cloud.NetworkCloudDrive.Models.FolderMetadata;
 import com.cloud.NetworkCloudDrive.Models.Response.JSONErrorResponse;
 import com.cloud.NetworkCloudDrive.Models.Response.JSONObjectArrayResponse;
-import com.cloud.NetworkCloudDrive.Repositories.FileSystemRepository;
+import com.cloud.NetworkCloudDrive.Repositories.ListRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -30,19 +30,19 @@ import static org.mockito.Mockito.*;
 class MarkedControllerTest {
 
     @Mock
-    private FileSystemRepository fileSystemRepository;
+    private ListRepository listRepository;
 
     private MarkedController controller;
 
     @BeforeEach
     void setUp() {
-        controller = new MarkedController(fileSystemRepository);
+        controller = new MarkedController(listRepository);
     }
 
     @Test
     void markedFilesystem_WithoutSortOrFilter_ReturnsGeneralMessage() {
         Map<String, List<?>> marked = Map.of("files", List.of(), "folders", List.of());
-        when(fileSystemRepository.collectAllMarked(null, null, null)).thenReturn(marked);
+        when(listRepository.collectAllMarked(null, null, null)).thenReturn(marked);
 
         ResponseEntity<Map<String, Map<String, List<?>>>> result =
                 controller.markedFilesystem(null, null, null, 0, 0);
@@ -51,13 +51,13 @@ class MarkedControllerTest {
         assertNotNull(result.getBody());
         assertTrue(result.getBody().containsKey("Marked Files and Folders"));
         assertSame(marked, result.getBody().get("Marked Files and Folders"));
-        verify(fileSystemRepository).collectAllMarked(null, null, null);
+        verify(listRepository).collectAllMarked(null, null, null);
     }
 
     @Test
     void markedFilesystem_FilesOnlyFilter_ReturnsFilesMessage() {
         Map<String, List<?>> marked = Map.of("files", List.of(), "folders", List.of());
-        when(fileSystemRepository.collectAllMarked(eq(SortListEnum.NEWEST), eq(FilterListEnum.FILES_ONLY), eq("query")))
+        when(listRepository.collectAllMarked(eq(SortListEnum.NEWEST), eq(FilterListEnum.FILES_ONLY), eq("query")))
                 .thenReturn(marked);
 
         ResponseEntity<Map<String, Map<String, List<?>>>> result =
@@ -67,13 +67,13 @@ class MarkedControllerTest {
         assertNotNull(result.getBody());
         assertTrue(result.getBody().containsKey("Marked Files"));
         assertSame(marked, result.getBody().get("Marked Files"));
-        verify(fileSystemRepository).collectAllMarked(SortListEnum.NEWEST, FilterListEnum.FILES_ONLY, "query");
+        verify(listRepository).collectAllMarked(SortListEnum.NEWEST, FilterListEnum.FILES_ONLY, "query");
     }
 
     @Test
     void markedFilesystem_FoldersOnlyFilter_ReturnsFoldersMessage() {
         Map<String, List<?>> marked = Map.of("files", List.of(), "folders", List.of());
-        when(fileSystemRepository.collectAllMarked(eq(null), eq(FilterListEnum.FOLDERS_ONLY), eq(null)))
+        when(listRepository.collectAllMarked(eq(null), eq(FilterListEnum.FOLDERS_ONLY), eq(null)))
                 .thenReturn(marked);
 
         ResponseEntity<Map<String, Map<String, List<?>>>> result =
@@ -88,7 +88,7 @@ class MarkedControllerTest {
     @Test
     void markedFilesystem_DelegatesWithSortOnly() {
         Map<String, List<?>> marked = Map.of("files", List.of(), "folders", List.of());
-        when(fileSystemRepository.collectAllMarked(SortListEnum.ALPHABETICAL, null, null)).thenReturn(marked);
+        when(listRepository.collectAllMarked(SortListEnum.ALPHABETICAL, null, null)).thenReturn(marked);
 
         ResponseEntity<Map<String, Map<String, List<?>>>> result =
                 controller.markedFilesystem(SortListEnum.ALPHABETICAL, null, null, 0, 0);
@@ -100,7 +100,7 @@ class MarkedControllerTest {
     @Test
     void listAllMarked_ReturnsOkWithRecentsResponse() {
         Map<String, List<?>> recents = Map.of("files", List.of(), "folders", List.of());
-        when(fileSystemRepository.collectAllRecents()).thenReturn(recents);
+        when(listRepository.collectAllRecents()).thenReturn(recents);
 
         ResponseEntity<?> result = controller.listAllMarked();
 
@@ -110,12 +110,12 @@ class MarkedControllerTest {
         Object[] objects = (Object[]) response.getObject();
         assertEquals(1, objects.length);
         assertEquals(recents, objects[0]);
-        verify(fileSystemRepository).collectAllRecents();
+        verify(listRepository).collectAllRecents();
     }
 
     @Test
     void listAllMarked_RepositoryError_ReturnsBadRequest() {
-        when(fileSystemRepository.collectAllRecents()).thenThrow(new RuntimeException("boom"));
+        when(listRepository.collectAllRecents()).thenThrow(new RuntimeException("boom"));
 
         ResponseEntity<?> result = controller.listAllMarked();
 
@@ -126,7 +126,7 @@ class MarkedControllerTest {
     @Test
     void listMarked_ReturnsPagedResponseWithPageable() {
         Map<String, List<?>> paged = Map.of("files", List.of(), "folders", List.of());
-        when(fileSystemRepository.collectAllRecentsPageable(any(Pageable.class))).thenReturn(paged);
+        when(listRepository.collectAllRecentsPageable(any(Pageable.class))).thenReturn(paged);
 
         ResponseEntity<?> result = controller.listMarked(1, 5);
 
@@ -140,7 +140,7 @@ class MarkedControllerTest {
         Pageable pageable = (Pageable) objects[1];
         assertEquals(1, pageable.getPageNumber());
         assertEquals(5, pageable.getPageSize());
-        verify(fileSystemRepository).collectAllRecentsPageable(any(Pageable.class));
+        verify(listRepository).collectAllRecentsPageable(any(Pageable.class));
     }
 
     @Test
@@ -149,10 +149,10 @@ class MarkedControllerTest {
         file.setId(10L);
         FolderMetadata folder = new FolderMetadata("enc_folder", "0/5");
         folder.setId(5L);
-        when(fileSystemRepository.getRecentFilesPageable(any(Pageable.class)))
+        when(listRepository.getRecentFilesPageable(any(Pageable.class)))
                 .thenReturn(List.of(new FileListItemDTO(file)));
         doReturn(List.of(new FolderListItemDTO(folder)))
-                .when(fileSystemRepository).getRecentFoldersPageable(any(Pageable.class));
+                .when(listRepository).getRecentFoldersPageable(any(Pageable.class));
 
         ResponseEntity<?> foldersResult = controller.listMarkedFolders(0, 10);
         ResponseEntity<?> filesResult = controller.listMarkedFiles(0, 10);
@@ -173,14 +173,14 @@ class MarkedControllerTest {
         Map<String, List<?>> filesPayload = (Map<String, List<?>>) filesObjects[0];
         assertEquals(1, ((List<?>) filesPayload.get("files")).size());
 
-        verify(fileSystemRepository).getRecentFoldersPageable(any(Pageable.class));
-        verify(fileSystemRepository).getRecentFilesPageable(any(Pageable.class));
+        verify(listRepository).getRecentFoldersPageable(any(Pageable.class));
+        verify(listRepository).getRecentFilesPageable(any(Pageable.class));
     }
 
     @Test
     void listMarkedFolders_RepositoryError_ReturnsBadRequest() {
         doThrow(new RuntimeException("boom"))
-                .when(fileSystemRepository).getRecentFoldersPageable(any(Pageable.class));
+                .when(listRepository).getRecentFoldersPageable(any(Pageable.class));
 
         ResponseEntity<?> result = controller.listMarkedFolders(0, 10);
 
@@ -190,7 +190,7 @@ class MarkedControllerTest {
 
     @Test
     void listMarkedFiles_RepositoryError_ReturnsBadRequest() {
-        when(fileSystemRepository.getRecentFilesPageable(any(Pageable.class)))
+        when(listRepository.getRecentFilesPageable(any(Pageable.class)))
                 .thenThrow(new RuntimeException("boom"));
 
         ResponseEntity<?> result = controller.listMarkedFiles(0, 10);

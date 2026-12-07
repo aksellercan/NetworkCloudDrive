@@ -2,7 +2,7 @@ package com.cloud.NetworkCloudDrive.Controllers;
 
 import com.cloud.NetworkCloudDrive.Controllers.Filesystem.List.RecentsController;
 import com.cloud.NetworkCloudDrive.Models.Response.JSONObjectArrayResponse;
-import com.cloud.NetworkCloudDrive.Repositories.FileSystemRepository;
+import com.cloud.NetworkCloudDrive.Repositories.ListRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -23,19 +23,19 @@ import static org.mockito.Mockito.when;
 class RecentsControllerTest {
 
     @Mock
-    private FileSystemRepository fileSystemRepository;
+    private ListRepository listRepository;
 
     private RecentsController controller;
 
     @BeforeEach
     void setUp() {
-        controller = new RecentsController(fileSystemRepository);
+        controller = new RecentsController(listRepository);
     }
 
     @Test
     void listRecents_Success_ReturnsOk() {
         Map<String, List<?>> expected = Map.of("files", List.of(), "folders", List.of());
-        when(fileSystemRepository.collectAllRecents()).thenReturn(expected);
+        when(listRepository.collectAllRecents()).thenReturn(expected);
 
         ResponseEntity<?> result = controller.listRecents();
 
@@ -49,7 +49,7 @@ class RecentsControllerTest {
     @Test
     void listRecents_WithPaging_ReturnsOk() {
         Map<String, List<?>> expected = Map.of("files", List.of(), "folders", List.of());
-        when(fileSystemRepository.collectAllRecentsPageable(any(Pageable.class))).thenReturn(expected);
+        when(listRepository.collectAllRecentsPageable(any(Pageable.class))).thenReturn(expected);
 
         ResponseEntity<?> result = controller.listRecents(0, 10);
 
@@ -66,7 +66,7 @@ class RecentsControllerTest {
 
     @Test
     void listRecents_RepositoryError_ReturnsBadRequest() {
-        when(fileSystemRepository.collectAllRecents()).thenThrow(new RuntimeException("boom"));
+        when(listRepository.collectAllRecents()).thenThrow(new RuntimeException("boom"));
 
         ResponseEntity<?> result = controller.listRecents();
 
