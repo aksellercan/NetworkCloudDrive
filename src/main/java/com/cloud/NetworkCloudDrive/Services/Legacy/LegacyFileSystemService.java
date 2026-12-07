@@ -21,8 +21,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 @Service
-public class LegacyFileSystemFileSystemService implements LegacyFileSystemRepository {
-    private final Logger logger = LoggerFactory.getLogger(LegacyFileSystemFileSystemService.class);
+public class LegacyFileSystemService implements LegacyFileSystemRepository {
+    private final Logger logger = LoggerFactory.getLogger(LegacyFileSystemService.class);
     private final FileUtility fileUtility;
     private final PathUtility pathUtility;
     private final EncodingUtility encodingUtility;
@@ -31,7 +31,7 @@ public class LegacyFileSystemFileSystemService implements LegacyFileSystemReposi
     private final UserSession userSession;
     private final UserUtility userUtility;
 
-    public LegacyFileSystemFileSystemService(FileUtility fileUtility, PathUtility pathUtility, EncodingUtility encodingUtility, SQLiteDAO sqLiteDAO, ThumbnailRepository thumbnailRepository, UserSession userSession, UserUtility userUtility) {
+    public LegacyFileSystemService(FileUtility fileUtility, PathUtility pathUtility, EncodingUtility encodingUtility, SQLiteDAO sqLiteDAO, ThumbnailRepository thumbnailRepository, UserSession userSession, UserUtility userUtility) {
         this.fileUtility = fileUtility;
         this.pathUtility = pathUtility;
         this.encodingUtility = encodingUtility;
