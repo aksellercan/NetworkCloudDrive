@@ -4,6 +4,7 @@ import com.cloud.NetworkCloudDrive.Models.DTO.UpdateFolderNameDTO;
 import com.cloud.NetworkCloudDrive.Models.DTO.UpdateFolderPathDTO;
 import com.cloud.NetworkCloudDrive.Models.FolderMetadata;
 import com.cloud.NetworkCloudDrive.Models.Response.JSONMapResponse;
+import com.cloud.NetworkCloudDrive.Models.Response.JSONObjectResponse;
 import com.cloud.NetworkCloudDrive.Models.Response.JSONResponse;
 import com.cloud.NetworkCloudDrive.Repositories.FileSystemRepository;
 import com.cloud.NetworkCloudDrive.Repositories.InformationRepository;
@@ -61,8 +62,9 @@ public class FolderActionsController {
     @DeleteMapping(version = "2.0", value = "remove")
     public @ResponseBody ResponseEntity<JSONResponse> remove(@RequestParam @BindParam("fold") long folderId) throws Exception {
         FolderMetadata folderToRemove = informationRepository.getFolderMetadata(folderId);
-        String oldPath = fileSystemRepository.removeFolder(folderToRemove);
+//        String oldPath = fileSystemRepository.removeFolder(folderToRemove);
         return ResponseEntity.ok().contentType(MediaType.APPLICATION_JSON).
-                body(new JSONResponse("Folder with Id %d at path %s was successfully removed", folderToRemove.getId(), oldPath));
+                body(new JSONObjectResponse(fileSystemRepository.removeFolder(folderToRemove), "Results"));
+//                body(new JSONResponse("Folder with Id %d at path %s was successfully removed", folderToRemove.getId(), oldPath));
     }
 }

@@ -76,7 +76,7 @@ class FolderActionsControllerTest {
         FolderMetadata folder = new FolderMetadata("encoded", "0/5");
         folder.setId(5L);
         when(informationRepository.getFolderMetadata(5L)).thenReturn(folder);
-        when(fileSystemRepository.removeFolder(folder)).thenReturn("path/encoded");
+//        when(fileSystemRepository.removeFolder(folder)).thenReturn("path/encoded");
 
         ResponseEntity<?> result = controller.remove(5L);
 

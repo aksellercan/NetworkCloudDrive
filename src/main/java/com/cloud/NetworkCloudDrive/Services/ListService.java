@@ -2,6 +2,7 @@ package com.cloud.NetworkCloudDrive.Services;
 
 import com.cloud.NetworkCloudDrive.Models.DTO.FileListItemDTO;
 import com.cloud.NetworkCloudDrive.Models.DTO.FolderListItemDTO;
+import com.cloud.NetworkCloudDrive.Models.DTO.LocalMetadataDTO;
 import com.cloud.NetworkCloudDrive.Models.Enum.FilterListEnum;
 import com.cloud.NetworkCloudDrive.Models.Enum.SortListEnum;
 import com.cloud.NetworkCloudDrive.Models.FileMetadata;
@@ -66,8 +67,10 @@ public class ListService implements ListRepository {
                 continue;
             }
             logger.debug("file/folder in queue {}", file);
-            String[] arrayString = encodingUtility.decodedBase32SplitArray(file.getFileName().toString());
-            long actualFileId = Long.parseLong(arrayString[0]);
+//            String[] arrayString = encodingUtility.decodedBase32SplitArray(file.getFileName().toString());
+//            long actualFileId = Long.parseLong(arrayString[0]);
+            LocalMetadataDTO decode = encodingUtility.returnDecodedBase64WithoutIdentifier(file.getFileName().toString());
+            long actualFileId = decode.getId();
 //            String actualFileName = arrayString[1];
             if (Files.isRegularFile(file)) {
                 FileMetadata foundFile = sqLiteDAO.queryFileMetadata(actualFileId, userSession.getId());

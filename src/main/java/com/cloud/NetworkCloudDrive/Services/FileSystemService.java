@@ -1,11 +1,15 @@
 package com.cloud.NetworkCloudDrive.Services;
 
+import com.cloud.NetworkCloudDrive.Models.DTO.LocalMetadataDTO;
+import com.cloud.NetworkCloudDrive.Models.Domain.DeletionResults;
+import com.cloud.NetworkCloudDrive.Models.Enum.System.EncodeFormatTypes;
 import com.cloud.NetworkCloudDrive.Models.FileMetadata;
 import com.cloud.NetworkCloudDrive.Models.FolderMetadata;
 import com.cloud.NetworkCloudDrive.Persistence.SQLiteDAO;
 import com.cloud.NetworkCloudDrive.Repositories.FileSystemRepository;
 import com.cloud.NetworkCloudDrive.Repositories.Maintenance.ThumbnailRepository;
 import com.cloud.NetworkCloudDrive.Security.EncodingUtility;
+import com.cloud.NetworkCloudDrive.Sessions.UserSession;
 import com.cloud.NetworkCloudDrive.Utilities.FileUtility;
 import com.cloud.NetworkCloudDrive.Utilities.PathUtility;
 import org.slf4j.Logger;
@@ -15,6 +19,8 @@ import org.springframework.stereotype.Service;
 import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.nio.file.*;
+import java.sql.SQLException;
+import java.util.List;
 
 @Service
 public class FileSystemService implements FileSystemRepository {
@@ -24,18 +30,20 @@ public class FileSystemService implements FileSystemRepository {
     private final EncodingUtility encodingUtility;
     private final PathUtility pathUtility;
     private final ThumbnailRepository thumbnailRepository;
+    private final UserSession userSession;
 
     public FileSystemService(
             FileUtility fileUtility,
             SQLiteDAO sqLiteDAO,
             EncodingUtility encodingUtility,
             PathUtility pathUtility,
-            ThumbnailRepository thumbnailRepository) {
+            ThumbnailRepository thumbnailRepository, UserSession userSession) {
         this.fileUtility = fileUtility;
         this.sqLiteDAO = sqLiteDAO;
         this.encodingUtility = encodingUtility;
         this.pathUtility = pathUtility;
         this.thumbnailRepository = thumbnailRepository;
+        this.userSession = userSession;
     }
 
     @Override
@@ -56,8 +64,42 @@ public class FileSystemService implements FileSystemRepository {
 
     @Override
     //TODO
-    public String removeFolder(FolderMetadata folder) throws IOException {
-        return "TODO";
+    public DeletionResults removeFolder(FolderMetadata folder) throws IOException {
+        Path target = Path.of(pathUtility.getFolderPath(folder.getId()));
+        logger.info("target path {}", target);
+        DeletionResults stats = new DeletionResults();
+        return deleteTree(target, stats);
+    }
+
+    protected DeletionResults deleteTree(Path base, DeletionResults stats) {
+        try {
+            List<Path> items = fileUtility.walkFsTree(base, true);
+            logger.info("walked fs length {}", items.size());
+            for (Path files : items) {
+                LocalMetadataDTO decode = encodingUtility.returnDecodedBase64WithoutIdentifier(files.getFileName().toString());
+                logger.info("id {} , key {}, type {} , userid {}", decode.getId(), decode.getKey(), decode.getType(), decode.getUserId());
+                if (decode.getType() == EncodeFormatTypes.FILE) {
+                    FileMetadata findFile = sqLiteDAO.queryFileMetadata(decode.getId(), userSession.getId());
+                    logger.info("found file {}", findFile);
+                    boolean ioStatus = Files.deleteIfExists(files);
+                    sqLiteDAO.deleteFile(findFile);
+                    stats.incrementSuccessfulRemovals(ioStatus, true);
+                    //delete thumbnails too
+                    thumbnailRepository.deleteThumbnailByFileID(findFile.getFolderId());
+                }
+                if (decode.getType() == EncodeFormatTypes.FOLDER) {
+                    FolderMetadata findFolder = sqLiteDAO.queryFolderMetadata(decode.getId(), userSession.getId());
+                    logger.info("found folder {}", findFolder);
+                    boolean ioStatus = Files.deleteIfExists(files);
+                    sqLiteDAO.deleteFolder(findFolder);
+                    stats.incrementSuccessfulRemovals(ioStatus, true);
+                }
+            }
+            return stats;
+        } catch (IOException | SQLException e) {
+            logger.error("exception {}", e.getMessage());
+            return stats;
+        }
     }
 
     @Override

@@ -88,18 +88,18 @@ public class MaintenanceService implements MaintenanceRepository {
         switch (scanOptions) {
             case NORMAL, GO_INTO_FOLDERS, CREATE_THUMBNAILS:
                 scanDirectory(userDTO, startingDirectory, Files::exists, true, true);
-                scanDirectoryVersatile(userDTO,
-                        startingDirectory,
-                        Files::exists,
-                        true,
-                        true,
-                        (fileHandlerDTO, folderHandlerDTO) -> {
-                            try {
-                                return handleFileCheck(fileHandlerDTO.getCurrentFile().toFile(), fileHandlerDTO.getUserDTO(), folderId, true);
-                            } catch (IOException e) {
-                                return File.listRoots()[1];
-                            }
-                        });
+//                scanDirectoryVersatile(userDTO,
+//                        startingDirectory,
+//                        Files::exists,
+//                        true,
+//                        true,
+//                        (fileHandlerDTO, folderHandlerDTO) -> {
+//                            try {
+//                                return handleFileCheck(fileHandlerDTO.getCurrentFile().toFile(), fileHandlerDTO.getUserDTO(), folderId, true);
+//                            } catch (IOException e) {
+//                                return File.listRoots()[1];
+//                            }
+//                        });
                 break;
             case ONLY_FILES:
                 scanDirectory(userDTO, startingDirectory, Files::isRegularFile, false, true);

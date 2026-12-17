@@ -3,7 +3,7 @@ package com.cloud.NetworkCloudDrive.Controllers;
 import com.cloud.NetworkCloudDrive.Controllers.Filesystem.List.ListController;
 import com.cloud.NetworkCloudDrive.Models.Enum.FilterListEnum;
 import com.cloud.NetworkCloudDrive.Models.Enum.SortListEnum;
-import com.cloud.NetworkCloudDrive.Repositories.FileSystemRepository;
+import com.cloud.NetworkCloudDrive.Repositories.ListRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -23,7 +23,7 @@ import static org.mockito.Mockito.when;
 class ListControllerTest {
 
     @Mock
-    private FileSystemRepository fileSystemRepository;
+    private ListRepository fileSystemRepository;
 
     private ListController controller;
 

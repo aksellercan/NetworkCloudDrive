@@ -1,5 +1,6 @@
 package com.cloud.NetworkCloudDrive.Repositories;
 
+import com.cloud.NetworkCloudDrive.Models.Domain.DeletionResults;
 import com.cloud.NetworkCloudDrive.Models.FileMetadata;
 import com.cloud.NetworkCloudDrive.Models.FolderMetadata;
 import org.springframework.stereotype.Repository;
@@ -14,7 +15,7 @@ public interface FileSystemRepository {
 
     String removeFile(FileMetadata file) throws Exception;
 
-    String removeFolder(FolderMetadata folder) throws IOException;
+    DeletionResults removeFolder(FolderMetadata folder) throws IOException;
 
     String updateFolderName(String newName, FolderMetadata folder) throws Exception;
 

@@ -160,6 +160,7 @@ public class ThumbnailService implements ThumbnailRepository {
     }
 
     @Override
+    //reporting is broken TODO
     public DeletionResults nuclearDeleteAllThumbnails() throws IOException {
         List<ThumbnailMetadata> thumbnailMetadataList = sqLiteDAO.findAllThumbnailsByUserID(userSession.getId());
         sqLiteDAO.deleteAllThumbnails(thumbnailMetadataList);

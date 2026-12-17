@@ -1,5 +1,6 @@
 package com.cloud.NetworkCloudDrive.Security;
 
+import com.cloud.NetworkCloudDrive.Models.DTO.LocalMetadataDTO;
 import com.cloud.NetworkCloudDrive.Models.Enum.System.DEFAULTS;
 import com.cloud.NetworkCloudDrive.Models.Enum.System.EncodeFormatTypes;
 import com.cloud.NetworkCloudDrive.Models.FileMetadata;
@@ -133,8 +134,38 @@ public class EncodingUtility {
         return unifiedEncodeBase64(folderMetadata.getId(), folderMetadata.getKey(), folderMetadata.getUserid(), EncodeFormatTypes.FOLDER);
     }
 
+    public String unifiedDecodeBase64(String encode) {
+        return new String(Base64.getUrlDecoder().decode(encode.getBytes()));
+    }
+
+    public LocalMetadataDTO returnDecodedBase64WithoutIdentifier(String encode) {
+        String[] split = unifiedDecodeBase64(encode).split(":");
+        //get id by removing identifier
+        Long id = Long.parseLong(split[0].substring(2));
+        String key = split[1];
+        Long userId = Long.parseLong(split[2]);
+        return new LocalMetadataDTO(id, key, identifyType(split[0].charAt(0)), userId);
+    }
+
     public String generateKey(int size) {
         return randomizeString(size);
+    }
+
+    private EncodeFormatTypes identifyType(char beginningChar) {
+        switch (beginningChar) {
+            case 'f' -> {
+                return EncodeFormatTypes.FILE;
+            }
+            case 'd' -> {
+                return EncodeFormatTypes.FOLDER;
+            }
+            case 'u' -> {
+                return EncodeFormatTypes.USER;
+            }
+            default -> {
+                return EncodeFormatTypes.ANY;
+            }
+        }
     }
 
     private String returnTypeString(EncodeFormatTypes types) {
