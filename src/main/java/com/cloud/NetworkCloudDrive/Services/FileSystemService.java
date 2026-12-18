@@ -81,18 +81,24 @@ public class FileSystemService implements FileSystemRepository {
                 if (decode.getType() == EncodeFormatTypes.FILE) {
                     FileMetadata findFile = sqLiteDAO.queryFileMetadata(decode.getId(), userSession.getId());
                     logger.info("found file {}", findFile);
-                    boolean ioStatus = Files.deleteIfExists(files);
+                    if (!Files.deleteIfExists(files)) {
+                        stats.incrementRemovalFailures();
+                        continue;
+                    }
                     sqLiteDAO.deleteFile(findFile);
-                    stats.incrementSuccessfulRemovals(ioStatus, true);
+                    stats.incrementSuccessfulRemovals();
                     //delete thumbnails too
                     thumbnailRepository.deleteThumbnailByFileID(findFile.getFolderId());
                 }
                 if (decode.getType() == EncodeFormatTypes.FOLDER) {
                     FolderMetadata findFolder = sqLiteDAO.queryFolderMetadata(decode.getId(), userSession.getId());
                     logger.info("found folder {}", findFolder);
-                    boolean ioStatus = Files.deleteIfExists(files);
+                    if (!Files.deleteIfExists(files)) {
+                        stats.incrementRemovalFailures();
+                        continue;
+                    }
                     sqLiteDAO.deleteFolder(findFolder);
-                    stats.incrementSuccessfulRemovals(ioStatus, true);
+                    stats.incrementSuccessfulRemovals();
                 }
             }
             return stats;
