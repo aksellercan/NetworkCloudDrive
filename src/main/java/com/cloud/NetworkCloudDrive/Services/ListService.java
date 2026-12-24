@@ -51,7 +51,7 @@ public class ListService implements ListRepository {
     }
 
     @Override
-    public Map<String, List<?>> listFiles(long folderId, SortListEnum sort, FilterListEnum filter, String filterQuery) throws IOException {
+    public Map<String, ?> listFiles(long folderId, SortListEnum sort, FilterListEnum filter, String filterQuery) throws IOException {
         List<Path> fileList = fileUtility.getFileAndFolderPathsFromFolder(Path.of(pathUtility.getFolderPath(folderId)));
         List<List<?>> results = checkAndCollectFilesAndFolders(fileList);
         return listHandler(sort, filter, filterQuery, results);
@@ -126,14 +126,14 @@ public class ListService implements ListRepository {
     }
 
     @Override
-    public Map<String, List<?>> collectAllMarked(SortListEnum sort, FilterListEnum filter, String filterQuery) {
+    public Map<String, ?> collectAllMarked(SortListEnum sort, FilterListEnum filter, String filterQuery) {
         List<List<?>> results = new ArrayList<>();
         results.add(sqLiteDAO.listAllMarkedFiles(userSession.getId(), true));
         results.add(sqLiteDAO.listAllMarkedFolders(userSession.getId(), true));
         return listHandler(sort, filter, filterQuery, results);
     }
 
-    private Map<String, List<?>> listHandler(SortListEnum sort, FilterListEnum filter, String filterQuery, List<List<?>> results) {
+    private Map<String, ?> listHandler(SortListEnum sort, FilterListEnum filter, String filterQuery, List<List<?>> results) {
         if ((sort != null) && (filter != null)) {
             return sortAndFilterUtility.combineBothOptions(
                     (Stream<FileListItemDTO>) results.get(0).stream(),
@@ -158,8 +158,13 @@ public class ListService implements ListRepository {
                     Objects.requireNonNullElse(filterQuery, "")
             );
         }
-        return Map.of("files", results.get(0),
-                "folders", results.get(1));
+        return new TreeMap<>(Map.of(
+                "size", Map.of(
+                        "total", (results.get(0).size() + results.get(1).size()),
+                        "files", results.get(0).size(),
+                        "folders", results.get(1).size()),
+                "files", results.get(0),
+                "folders", results.get(1)));
     }
 
     @Override

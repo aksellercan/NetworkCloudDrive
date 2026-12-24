@@ -13,7 +13,6 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
 import java.util.Map;
 
 @RestController
@@ -27,7 +26,7 @@ public class MarkedController {
     }
 
     @GetMapping(version = "3.0")
-    public ResponseEntity<Map<String, Map<String, List<?>>>> markedFilesystem(
+    public ResponseEntity<Map<String, Map<String, ?>>> markedFilesystem(
             @RequestParam(required = false) SortListEnum sort,
             @RequestParam(required = false) FilterListEnum filter,
             @RequestParam(required = false) String filterQuery,

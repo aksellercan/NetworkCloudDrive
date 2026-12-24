@@ -15,13 +15,13 @@ import java.util.Map;
 @Repository
 public interface ListRepository {
 
-    Map<String, List<?>> listFiles(long folderId, SortListEnum sort, FilterListEnum filter, String filterQuery) throws IOException;
+    Map<String, ?> listFiles(long folderId, SortListEnum sort, FilterListEnum filter, String filterQuery) throws IOException;
 
     Map<String, List<?>> collectAllRecents();
 
     Map<String, List<?>> collectAllRecents(Integer page, Integer size);
 
-    Map<String, List<?>> collectAllMarked(SortListEnum sort, FilterListEnum filter, String filterQuery);
+    Map<String, ?> collectAllMarked(SortListEnum sort, FilterListEnum filter, String filterQuery);
 
     Map<String, List<?>> collectAllMarkedPageable(Pageable pageable);
 
